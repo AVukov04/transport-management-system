@@ -12,6 +12,9 @@ public class SessionFactoryUtil {
     public static SessionFactory getSessionFactory() {
         if (sessionFactory == null) {
             Configuration configuration = new Configuration();
+            configuration.addAnnotatedClass(Company.class);
+            configuration.addAnnotatedClass(Person.class);
+            configuration.addAnnotatedClass(Employee.class);
             ServiceRegistry serviceRegistry
                     = new StandardServiceRegistryBuilder()
                     .applySettings(configuration.getProperties()).build();
