@@ -15,6 +15,9 @@ public class SessionFactoryUtil {
             configuration.addAnnotatedClass(Company.class);
             configuration.addAnnotatedClass(Person.class);
             configuration.addAnnotatedClass(Employee.class);
+            configuration.addAnnotatedClass(Client.class);
+            configuration.addAnnotatedClass(Vehicle.class);
+            configuration.addAnnotatedClass(Transport.class);
             ServiceRegistry serviceRegistry
                     = new StandardServiceRegistryBuilder()
                     .applySettings(configuration.getProperties()).build();
