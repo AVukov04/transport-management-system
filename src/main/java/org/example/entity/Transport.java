@@ -43,4 +43,24 @@ public class Transport extends BaseEntity {
     private boolean paid;
 
     private String cargoDescription;
+
+    @ManyToOne
+    @JoinColumn(name = "company_id", nullable = false)
+    @ToString.Exclude
+    private Company company;
+
+    @ManyToOne
+    @JoinColumn(name = "client_id", nullable = false)
+    @ToString.Exclude
+    private Client client;
+
+    @ManyToOne
+    @JoinColumn(name = "driver_id", nullable = false)
+    @ToString.Exclude
+    private Employee driver;
+
+    @ManyToOne
+    @JoinColumn(name = "vehicle_id", nullable = false)
+    @ToString.Exclude
+    private Vehicle vehicle;
 }
