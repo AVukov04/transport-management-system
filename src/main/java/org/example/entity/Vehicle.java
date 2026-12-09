@@ -1,6 +1,10 @@
 package org.example.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.*;
 import org.example.enums.VehicleType;
 
@@ -17,13 +21,18 @@ import java.util.Set;
 public class Vehicle extends BaseEntity {
 
     @Column(nullable = false, unique = true)
+    @NotBlank(message = "Registration number cannot be blank!")
+    @Pattern(regexp = "^[A-ZА-Я]{1,2}[0-9]{4}[A-ZА-Я]{2}$", message = "Registration number has to look like CA1234AB!")
     private String registrationNumber;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @NotNull(message = "Vehicle type cannot be empty!")
     private VehicleType vehicleType;
 
     @Column(nullable = false)
+    @NotNull(message = "Capacity cannot be empty!")
+    @Min(value = 1, message = "Capacity has to be at least 1!")
     private Integer capacity;
 
     @ManyToOne
