@@ -1,0 +1,49 @@
+package org.example.service;
+
+import org.example.dao.CompanyDao;
+import org.example.entity.Company;
+import org.example.validator.ValidationUtil;
+
+import java.util.List;
+
+public class CompanyService {
+
+    public static void createCompany(Company company) {
+        ValidationUtil.validate(company);
+        if (CompanyDao.findByEmail(company.getEmail()) != null) {
+            throw new IllegalArgumentException("A company with this email already exists!");
+        }
+        CompanyDao.createCompany(company);
+    }
+
+    public static List<Company> getCompanies() {
+        return CompanyDao.getCompanies();
+    }
+
+    public static Company getCompany(long id) {
+        Company company = CompanyDao.getCompany(id);
+        if (company == null) {
+            throw new IllegalArgumentException("Company with id " + id + " does not exist!");
+        }
+        return company;
+    }
+
+    public static void updateCompany(long id, Company company) {
+        Company existing = getCompany(id);
+        ValidationUtil.validate(company);
+        Company sameEmail = CompanyDao.findByEmail(company.getEmail());
+        if (sameEmail != null && !sameEmail.getId().equals(existing.getId())) {
+            throw new IllegalArgumentException("A company with this email already exists!");
+        }
+        CompanyDao.updateCompany(id, company);
+    }
+
+    public static void deleteCompany(long id) {
+        getCompany(id);
+        if (CompanyDao.hasRelatedData(id)) {
+            throw new IllegalArgumentException(
+                    "The company still has employees, vehicles or transports. Delete them first!");
+        }
+        CompanyDao.deleteCompany(id);
+    }
+}
