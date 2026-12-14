@@ -1,0 +1,7 @@
+hibernate.connection.username=your_username
+hibernate.connection.password=your_password
+hibernate.connection.driver_class=org.h2.Driver
+hibernate.connection.url=jdbc:h2:mem:tms_test;DB_CLOSE_DELAY=-1
+
+hibernate.show_sql=false
+hibernate.hbm2ddl.auto=create

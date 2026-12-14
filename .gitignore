@@ -49,6 +49,7 @@ build/
 *.iml
 
 src/main/resources/hibernate.properties
+src/test/resources/hibernate.properties
 
 ### Assignment ###
 условие.pdf

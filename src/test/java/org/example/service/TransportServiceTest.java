@@ -1,0 +1,280 @@
+package org.example.service;
+
+import org.example.DatabaseTest;
+import org.example.TestData;
+import org.example.entity.Client;
+import org.example.entity.Company;
+import org.example.entity.Employee;
+import org.example.entity.Transport;
+import org.example.entity.Vehicle;
+import org.example.enums.Qualification;
+import org.example.enums.Role;
+import org.example.enums.VehicleType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TransportServiceTest extends DatabaseTest {
+
+    private static final String DRIVER_BUSY = "The driver has another transport in this period!";
+    private static final String VEHICLE_BUSY = "The vehicle has another transport in this period!";
+
+    private Company company;
+    private Client client;
+    private Employee driver;
+    private Vehicle truck;
+    private Vehicle bus;
+
+    @BeforeEach
+    void createCompanyWithDriverAndVehicles() {
+        company = TestData.saveCompany("office@example.com");
+        client = TestData.saveClient();
+        driver = TestData.saveEmployee(company, Role.DRIVER);
+        truck = TestData.saveVehicle(company, "CA1234AB", VehicleType.TRUCK, 20);
+        bus = TestData.saveVehicle(company, "CB5678CD", VehicleType.BUS, 50);
+    }
+
+    // Rules for every transport
+
+    @Test
+    void arrivalCannotBeBeforeDeparture() {
+        assertRejected("The arrival date cannot be before the departure date!",
+                () -> save(cargo(10, 9), driver, truck));
+    }
+
+    @Test
+    void transportCanFinishOnTheSameDay() {
+        save(cargo(10, 10), driver, truck);
+
+        assertEquals(1, TransportService.getTransports().size());
+    }
+
+    @Test
+    void employeeHasToBeDriver() {
+        Employee manager = TestData.saveEmployee(company, Role.MANAGER);
+
+        assertRejected("The chosen employee is not a driver!", () -> save(cargo(10, 12), manager, truck));
+    }
+
+    @Test
+    void driverHasToWorkForTheCompany() {
+        Company other = TestData.saveCompany("other@example.com");
+        Employee otherDriver = TestData.saveEmployee(other, Role.DRIVER);
+
+        assertRejected("The driver works for another company!", () -> save(cargo(10, 12), otherDriver, truck));
+    }
+
+    @Test
+    void vehicleHasToBelongToTheCompany() {
+        Company other = TestData.saveCompany("other@example.com");
+        Vehicle otherTruck = TestData.saveVehicle(other, "PB1111AA", VehicleType.TRUCK, 20);
+
+        assertRejected("The vehicle belongs to another company!", () -> save(cargo(10, 12), driver, otherTruck));
+    }
+
+    // Cargo transports
+
+    @Test
+    void cargoNeedsWeightAndDescription() {
+        Transport withoutWeight = cargo(10, 12);
+        withoutWeight.setCargoWeight(null);
+        assertRejected("The weight of the cargo is required for cargo transports!",
+                () -> save(withoutWeight, driver, truck));
+
+        Transport withoutDescription = cargo(10, 12);
+        withoutDescription.setCargoDescription(" ");
+        assertRejected("The description of the cargo is required for cargo transports!",
+                () -> save(withoutDescription, driver, truck));
+    }
+
+    @Test
+    void cargoTransportHasNoPassengers() {
+        Transport transport = cargo(10, 12);
+        transport.setPassengerCount(5);
+
+        assertRejected("A cargo transport cannot have passengers!", () -> save(transport, driver, truck));
+    }
+
+    @Test
+    void cargoIsNotTransportedByBus() {
+        assertRejected("A bus cannot be used for cargo transports!", () -> save(cargo(10, 12), driver, bus));
+    }
+
+    @Test
+    void cargoIsLimitedByTheCapacityInTons() {
+        save(TestData.newCargoTransport(day(10), day(12), 20_000), driver, truck);
+
+        assertRejected("The cargo is heavier than the capacity of the vehicle (20 tons)!",
+                () -> save(TestData.newCargoTransport(day(20), day(22), 20_000.5), driver, truck));
+    }
+
+    @Test
+    void tankerNeedsQualificationForHazardousCargo() {
+        Vehicle tanker = TestData.saveVehicle(company, "PB2222BB", VehicleType.TANKER, 20);
+        Employee qualified = TestData.saveEmployee(company, Role.DRIVER, Qualification.HAZARDOUS_CARGO);
+
+        assertRejected("The driver has no qualification for hazardous cargo!",
+                () -> save(cargo(10, 12), driver, tanker));
+
+        save(cargo(10, 12), qualified, tanker);
+        assertEquals(1, TransportService.getTransports().size());
+    }
+
+    // Passenger transports
+
+    @Test
+    void passengerTransportNeedsPassengerCount() {
+        Transport transport = passengers(10, 12, 1);
+        transport.setPassengerCount(null);
+
+        assertRejected("The number of passengers is required for passenger transports!",
+                () -> save(transport, driver, bus));
+    }
+
+    @Test
+    void passengerTransportHasNoCargoWeight() {
+        Transport transport = passengers(10, 12, 5);
+        transport.setCargoWeight(100.0);
+
+        assertRejected("A passenger transport cannot have cargo weight!", () -> save(transport, driver, bus));
+    }
+
+    @Test
+    void passengersTravelOnlyByBus() {
+        assertRejected("Passengers can be transported only by bus!",
+                () -> save(passengers(10, 12, 5), driver, truck));
+    }
+
+    @Test
+    void passengersAreLimitedByTheCapacity() {
+        Employee qualified = TestData.saveEmployee(company, Role.DRIVER, Qualification.PASSENGER_OVER_12);
+        save(passengers(10, 12, 50), qualified, bus);
+
+        assertRejected("The passengers are more than the capacity of the vehicle (50)!",
+                () -> save(passengers(20, 22, 51), qualified, bus));
+    }
+
+    @Test
+    void moreThan12PassengersNeedQualification() {
+        Employee qualified = TestData.saveEmployee(company, Role.DRIVER, Qualification.PASSENGER_OVER_12);
+
+        save(passengers(10, 12, 12), driver, bus);
+        assertRejected("The driver has no qualification for more than 12 passengers!",
+                () -> save(passengers(20, 22, 13), driver, bus));
+        save(passengers(20, 22, 13), qualified, bus);
+
+        assertEquals(2, TransportService.getTransports().size());
+    }
+
+    // Availability of the driver and the vehicle
+
+    @Test
+    void driverDoesOnlyOneTransportAtATime() {
+        Vehicle secondTruck = saveSecondTruck();
+        save(cargo(10, 15), driver, truck);
+
+        assertRejected(DRIVER_BUSY, () -> save(cargo(8, 11), driver, secondTruck));
+        assertRejected(DRIVER_BUSY, () -> save(cargo(14, 18), driver, secondTruck));
+        assertRejected(DRIVER_BUSY, () -> save(cargo(12, 13), driver, secondTruck));
+        assertRejected(DRIVER_BUSY, () -> save(cargo(8, 18), driver, secondTruck));
+        assertRejected(DRIVER_BUSY, () -> save(cargo(10, 15), driver, secondTruck));
+    }
+
+    @Test
+    void vehicleDoesOnlyOneTransportAtATime() {
+        Employee secondDriver = TestData.saveEmployee(company, Role.DRIVER);
+        save(cargo(10, 15), driver, truck);
+
+        assertRejected(VEHICLE_BUSY, () -> save(cargo(14, 18), secondDriver, truck));
+    }
+
+    @Test
+    void nextTransportCanStartOnTheDayThePreviousOneEnds() {
+        save(cargo(10, 15), driver, truck);
+
+        save(cargo(15, 18), driver, truck);
+        save(cargo(8, 10), driver, truck);
+
+        assertEquals(3, TransportService.getTransports().size());
+    }
+
+    @Test
+    void editedTransportIsNotComparedToItself() {
+        Transport transport = save(cargo(10, 15), driver, truck);
+
+        update(transport, cargo(11, 16), driver, truck);
+
+        assertEquals(day(16), TransportService.getTransport(transport.getId()).getArrivalDate());
+    }
+
+    @Test
+    void transportCannotBeMovedToBusyDriver() {
+        Employee busyDriver = TestData.saveEmployee(company, Role.DRIVER);
+        save(cargo(10, 15), busyDriver, saveSecondTruck());
+        Transport transport = save(cargo(10, 15), driver, truck);
+
+        assertRejected(DRIVER_BUSY, () -> update(transport, cargo(10, 15), busyDriver, truck));
+    }
+
+    @Test
+    void transportCannotBeMovedToBusyVehicle() {
+        Vehicle busyTruck = saveSecondTruck();
+        save(cargo(10, 15), TestData.saveEmployee(company, Role.DRIVER), busyTruck);
+        Transport transport = save(cargo(10, 15), driver, truck);
+
+        assertRejected(VEHICLE_BUSY, () -> update(transport, cargo(10, 15), driver, busyTruck));
+    }
+
+    // Payment
+
+    @Test
+    void paidTransportIsNotInTheUnpaidOnes() {
+        Transport transport = save(cargo(10, 12), driver, truck);
+        assertEquals(1, TransportService.getUnpaidTransports().size());
+
+        TransportService.setPaid(transport.getId(), true);
+
+        assertTrue(TransportService.getUnpaidTransports().isEmpty());
+    }
+
+    @Test
+    void transportStaysPaidAfterEditing() {
+        Transport transport = save(cargo(10, 12), driver, truck);
+        TransportService.setPaid(transport.getId(), true);
+
+        update(transport, cargo(10, 13), driver, truck);
+
+        assertTrue(TransportService.getTransport(transport.getId()).isPaid());
+    }
+
+    private Transport save(Transport transport, Employee driver, Vehicle vehicle) {
+        TransportService.createTransport(transport,
+                company.getId(), client.getId(), driver.getId(), vehicle.getId());
+        return transport;
+    }
+
+    private void update(Transport existing, Transport edited, Employee driver, Vehicle vehicle) {
+        TransportService.updateTransport(existing.getId(), edited,
+                company.getId(), client.getId(), driver.getId(), vehicle.getId());
+    }
+
+    private Vehicle saveSecondTruck() {
+        return TestData.saveVehicle(company, "PB3333CC", VehicleType.TRUCK, 20);
+    }
+
+    private static Transport cargo(int departureDay, int arrivalDay) {
+        return TestData.newCargoTransport(day(departureDay), day(arrivalDay), 1000);
+    }
+
+    private static Transport passengers(int departureDay, int arrivalDay, int count) {
+        return TestData.newPassengerTransport(day(departureDay), day(arrivalDay), count);
+    }
+
+    private static LocalDate day(int dayOfMonth) {
+        return LocalDate.of(2026, 3, dayOfMonth);
+    }
+}
