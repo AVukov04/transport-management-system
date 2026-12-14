@@ -49,3 +49,6 @@ build/
 *.iml
 
 src/main/resources/hibernate.properties
+
+### Assignment ###
+условие.pdf
