@@ -3,18 +3,13 @@ package org.example.dao;
 import org.example.configuration.SessionFactoryUtil;
 import org.example.entity.Company;
 import org.hibernate.Session;
-import org.hibernate.Transaction;
 
 import java.util.List;
 
 public class CompanyDao {
 
     public static void createCompany(Company company) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
-            session.persist(company);
-            transaction.commit();
-        }
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> session.persist(company));
     }
 
     public static List<Company> getCompanies() {
@@ -31,24 +26,20 @@ public class CompanyDao {
     }
 
     public static void updateCompany(long id, Company company) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
             Company existing = session.find(Company.class, id);
             existing.setName(company.getName());
             existing.setAddress(company.getAddress());
             existing.setPhoneNumber(company.getPhoneNumber());
             existing.setEmail(company.getEmail());
-            transaction.commit();
-        }
+        });
     }
 
     public static void deleteCompany(long id) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
             Company company = session.find(Company.class, id);
             session.remove(company);
-            transaction.commit();
-        }
+        });
     }
 
     public static Company findByEmail(String email) {

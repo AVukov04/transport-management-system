@@ -3,7 +3,6 @@ package org.example.dao;
 import org.example.configuration.SessionFactoryUtil;
 import org.example.entity.Transport;
 import org.hibernate.Session;
-import org.hibernate.Transaction;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -11,11 +10,7 @@ import java.util.List;
 public class TransportDao {
 
     public static void createTransport(Transport transport) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
-            session.persist(transport);
-            transaction.commit();
-        }
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> session.persist(transport));
     }
 
     public static List<Transport> getTransports() {
@@ -32,8 +27,7 @@ public class TransportDao {
     }
 
     public static void updateTransport(long id, Transport transport) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
             Transport existing = session.find(Transport.class, id);
             existing.setDepartureLocation(transport.getDepartureLocation());
             existing.setDestination(transport.getDestination());
@@ -49,27 +43,22 @@ public class TransportDao {
             existing.setClient(session.getReference(transport.getClient()));
             existing.setDriver(session.getReference(transport.getDriver()));
             existing.setVehicle(session.getReference(transport.getVehicle()));
-            transaction.commit();
-        }
+        });
     }
 
     public static void deleteTransport(long id) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
             Transport transport = session.find(Transport.class, id);
             session.remove(transport);
-            transaction.commit();
-        }
+        });
     }
 
     // Payment status (requirement 6)
     public static void setPaid(long id, boolean paid) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
             Transport transport = session.find(Transport.class, id);
             transport.setPaid(paid);
-            transaction.commit();
-        }
+        });
     }
 
     public static List<Transport> getUnpaidTransports() {

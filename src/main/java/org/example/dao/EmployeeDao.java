@@ -4,7 +4,6 @@ import org.example.configuration.SessionFactoryUtil;
 import org.example.entity.Employee;
 import org.example.enums.Role;
 import org.hibernate.Session;
-import org.hibernate.Transaction;
 
 import java.util.HashSet;
 import java.util.List;
@@ -12,11 +11,7 @@ import java.util.List;
 public class EmployeeDao {
 
     public static void createEmployee(Employee employee) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
-            session.persist(employee);
-            transaction.commit();
-        }
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> session.persist(employee));
     }
 
     public static List<Employee> getEmployees() {
@@ -33,8 +28,7 @@ public class EmployeeDao {
     }
 
     public static void updateEmployee(long id, Employee employee) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
             Employee existing = session.find(Employee.class, id);
             existing.setFirstName(employee.getFirstName());
             existing.setLastName(employee.getLastName());
@@ -43,17 +37,14 @@ public class EmployeeDao {
             existing.setSalary(employee.getSalary());
             existing.setRole(employee.getRole());
             existing.setQualifications(new HashSet<>(employee.getQualifications()));
-            transaction.commit();
-        }
+        });
     }
 
     public static void deleteEmployee(long id) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
             Employee employee = session.find(Employee.class, id);
             session.remove(employee);
-            transaction.commit();
-        }
+        });
     }
 
     public static boolean hasTransports(long id) {

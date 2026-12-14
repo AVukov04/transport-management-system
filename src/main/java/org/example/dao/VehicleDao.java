@@ -3,18 +3,13 @@ package org.example.dao;
 import org.example.configuration.SessionFactoryUtil;
 import org.example.entity.Vehicle;
 import org.hibernate.Session;
-import org.hibernate.Transaction;
 
 import java.util.List;
 
 public class VehicleDao {
 
     public static void createVehicle(Vehicle vehicle) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
-            session.persist(vehicle);
-            transaction.commit();
-        }
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> session.persist(vehicle));
     }
 
     public static List<Vehicle> getVehicles() {
@@ -31,23 +26,19 @@ public class VehicleDao {
     }
 
     public static void updateVehicle(long id, Vehicle vehicle) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
             Vehicle existing = session.find(Vehicle.class, id);
             existing.setRegistrationNumber(vehicle.getRegistrationNumber());
             existing.setVehicleType(vehicle.getVehicleType());
             existing.setCapacity(vehicle.getCapacity());
-            transaction.commit();
-        }
+        });
     }
 
     public static void deleteVehicle(long id) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Transaction transaction = session.beginTransaction();
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
             Vehicle vehicle = session.find(Vehicle.class, id);
             session.remove(vehicle);
-            transaction.commit();
-        }
+        });
     }
 
     public static Vehicle findByRegistrationNumber(String registrationNumber) {
