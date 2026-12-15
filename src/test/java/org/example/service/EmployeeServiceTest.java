@@ -12,7 +12,9 @@ import org.example.enums.VehicleType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -131,6 +133,58 @@ class EmployeeServiceTest extends DatabaseTest {
                 EmployeeService.getEmployee(driver.getId()).getQualifications());
     }
 
+    @Test
+    void employeesAreSortedBySalary() {
+        Employee low = saveDriver("1500.00");
+        Employee high = saveDriver("3000.00");
+        Employee middle = saveDriver("2000.00");
+
+        assertEquals(List.of(low.getId(), middle.getId(), high.getId()),
+                ids(EmployeeService.getEmployeesSortedBySalary(true)));
+        assertEquals(List.of(high.getId(), middle.getId(), low.getId()),
+                ids(EmployeeService.getEmployeesSortedBySalary(false)));
+    }
+
+    @Test
+    void employeesWithEqualQualificationCountAreSortedBySalary() {
+        Employee none = saveDriver("2000.00");
+        Employee both = saveDriver("2000.00", Qualification.HAZARDOUS_CARGO, Qualification.PASSENGER_OVER_12);
+        Employee oneLowSalary = saveDriver("1500.00", Qualification.HAZARDOUS_CARGO);
+        Employee oneHighSalary = saveDriver("3000.00", Qualification.PASSENGER_OVER_12);
+
+        assertEquals(List.of(both.getId(), oneHighSalary.getId(), oneLowSalary.getId(), none.getId()),
+                ids(EmployeeService.getEmployeesSortedByQualificationCount(false)));
+        assertEquals(List.of(none.getId(), oneHighSalary.getId(), oneLowSalary.getId(), both.getId()),
+                ids(EmployeeService.getEmployeesSortedByQualificationCount(true)));
+    }
+
+    @Test
+    void employeesAreFilteredByQualification() {
+        Employee hazardous = saveDriver("2000.00", Qualification.HAZARDOUS_CARGO);
+        saveDriver("2000.00", Qualification.PASSENGER_OVER_12);
+        TestData.saveEmployee(company, Role.MANAGER);
+
+        assertEquals(List.of(hazardous.getId()),
+                ids(EmployeeService.getEmployeesByQualification(Qualification.HAZARDOUS_CARGO)));
+    }
+
+    @Test
+    void salaryRangeIncludesBothLimits() {
+        saveDriver("1499.99");
+        Employee min = saveDriver("1500.00");
+        Employee max = saveDriver("2500.00");
+        saveDriver("2500.01");
+
+        assertEquals(List.of(min.getId(), max.getId()), ids(EmployeeService.getEmployeesBySalaryBetween(
+                new BigDecimal("1500.00"), new BigDecimal("2500.00"))));
+    }
+
+    @Test
+    void salaryRangeWithMinAboveMaxIsRejected() {
+        assertRejected("The minimal salary cannot be more than the maximal!",
+                () -> EmployeeService.getEmployeesBySalaryBetween(new BigDecimal("3000"), new BigDecimal("1000")));
+    }
+
     private Employee saveDriverWithTransport() {
         Employee driver = TestData.saveEmployee(company, Role.DRIVER);
         Vehicle truck = TestData.saveVehicle(company, "CA1234AB", VehicleType.TRUCK, 20);
@@ -143,5 +197,16 @@ class EmployeeServiceTest extends DatabaseTest {
     private void saveTransport(Transport transport, Employee driver, Vehicle vehicle) {
         TransportService.createTransport(transport, company.getId(), TestData.saveClient().getId(),
                 driver.getId(), vehicle.getId());
+    }
+
+    private Employee saveDriver(String salary, Qualification... qualifications) {
+        Employee employee = TestData.newEmployee(Role.DRIVER, qualifications);
+        employee.setSalary(new BigDecimal(salary));
+        EmployeeService.createEmployee(employee, company.getId());
+        return employee;
+    }
+
+    private static List<Long> ids(List<Employee> employees) {
+        return employees.stream().map(Employee::getId).toList();
     }
 }

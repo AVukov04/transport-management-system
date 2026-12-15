@@ -46,4 +46,12 @@ public class CompanyService {
         }
         CompanyDao.deleteCompany(id);
     }
+
+    public static List<Company> getCompaniesSortedByName(boolean ascending) {
+        return CompanyDao.getCompaniesSortedByName(ascending);
+    }
+
+    public static List<Company> getCompaniesByName(String name) {
+        return CompanyDao.getCompaniesByName(name);
+    }
 }

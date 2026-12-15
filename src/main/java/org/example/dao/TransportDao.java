@@ -1,5 +1,8 @@
 package org.example.dao;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
 import org.example.configuration.SessionFactoryUtil;
 import org.example.entity.Transport;
 import org.hibernate.Session;
@@ -104,6 +107,26 @@ public class TransportDao {
                     .setParameter("driverId", driverId)
                     .setParameter("today", today)
                     .getResultList();
+        }
+    }
+
+    public static List<Transport> getTransportsSortedByDestination(boolean ascending) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            CriteriaBuilder cb = session.getCriteriaBuilder();
+            CriteriaQuery<Transport> cr = cb.createQuery(Transport.class);
+            Root<Transport> root = cr.from(Transport.class);
+            cr.select(root).orderBy(ascending ? cb.asc(root.get("destination")) : cb.desc(root.get("destination")));
+            return session.createQuery(cr).getResultList();
+        }
+    }
+
+    public static List<Transport> getTransportsByDestination(String destination) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            CriteriaBuilder cb = session.getCriteriaBuilder();
+            CriteriaQuery<Transport> cr = cb.createQuery(Transport.class);
+            Root<Transport> root = cr.from(Transport.class);
+            cr.select(root).where(cb.like(cb.lower(root.get("destination")), "%" + destination.toLowerCase() + "%"));
+            return session.createQuery(cr).getResultList();
         }
     }
 }

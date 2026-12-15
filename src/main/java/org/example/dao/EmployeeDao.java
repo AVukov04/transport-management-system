@@ -2,9 +2,11 @@ package org.example.dao;
 
 import org.example.configuration.SessionFactoryUtil;
 import org.example.entity.Employee;
+import org.example.enums.Qualification;
 import org.example.enums.Role;
 import org.hibernate.Session;
 
+import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.List;
 
@@ -53,6 +55,46 @@ public class EmployeeDao {
                             "SELECT COUNT(t) FROM Transport t WHERE t.driver.id = :id", Long.class)
                     .setParameter("id", id).getSingleResult();
             return count > 0;
+        }
+    }
+
+    public static List<Employee> getEmployeesSortedBySalary(boolean ascending) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            String order = ascending ? "ASC" : "DESC";
+            return session.createQuery(
+                            "SELECT e FROM Employee e ORDER BY e.salary " + order, Employee.class)
+                    .getResultList();
+        }
+    }
+
+    public static List<Employee> getEmployeesSortedByQualificationCount(boolean ascending) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            String order = ascending ? "ASC" : "DESC";
+            return session.createQuery(
+                            "SELECT e FROM Employee e ORDER BY SIZE(e.qualifications) " + order +
+                                    ", e.salary DESC", Employee.class)
+                    .getResultList();
+        }
+    }
+
+    public static List<Employee> getEmployeesByQualification(Qualification qualification) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                            "SELECT e FROM Employee e WHERE :qualification MEMBER OF e.qualifications",
+                            Employee.class)
+                    .setParameter("qualification", qualification)
+                    .getResultList();
+        }
+    }
+
+    public static List<Employee> getEmployeesBySalaryBetween(BigDecimal min, BigDecimal max) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                            "SELECT e FROM Employee e WHERE e.salary BETWEEN :min AND :max ORDER BY e.salary",
+                            Employee.class)
+                    .setParameter("min", min)
+                    .setParameter("max", max)
+                    .getResultList();
         }
     }
 

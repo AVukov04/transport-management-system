@@ -10,6 +10,7 @@ import org.example.enums.Role;
 import org.example.validator.TransportValidator;
 import org.example.validator.ValidationUtil;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -69,5 +70,24 @@ public class EmployeeService {
         if (employee.getRole() != Role.DRIVER && !employee.getQualifications().isEmpty()) {
             throw new IllegalArgumentException("Only drivers can have qualifications!");
         }
+    }
+
+    public static List<Employee> getEmployeesSortedBySalary(boolean ascending) {
+        return EmployeeDao.getEmployeesSortedBySalary(ascending);
+    }
+
+    public static List<Employee> getEmployeesSortedByQualificationCount(boolean ascending) {
+        return EmployeeDao.getEmployeesSortedByQualificationCount(ascending);
+    }
+
+    public static List<Employee> getEmployeesByQualification(Qualification qualification) {
+        return EmployeeDao.getEmployeesByQualification(qualification);
+    }
+
+    public static List<Employee> getEmployeesBySalaryBetween(BigDecimal min, BigDecimal max) {
+        if (min.compareTo(max) > 0) {
+            throw new IllegalArgumentException("The minimal salary cannot be more than the maximal!");
+        }
+        return EmployeeDao.getEmployeesBySalaryBetween(min, max);
     }
 }

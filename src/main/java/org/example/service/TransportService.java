@@ -58,6 +58,14 @@ public class TransportService {
         return TransportDao.getUnpaidTransports();
     }
 
+    public static List<Transport> getTransportsSortedByDestination(boolean ascending) {
+        return TransportDao.getTransportsSortedByDestination(ascending);
+    }
+
+    public static List<Transport> getTransportsByDestination(String destination) {
+        return TransportDao.getTransportsByDestination(destination);
+    }
+
     private static void assignRelations(Transport transport, long companyId, long clientId,
                                         long driverId, long vehicleId) {
         Company company = CompanyService.getCompany(companyId);

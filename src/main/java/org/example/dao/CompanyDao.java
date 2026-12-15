@@ -1,5 +1,8 @@
 package org.example.dao;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
 import org.example.configuration.SessionFactoryUtil;
 import org.example.entity.Company;
 import org.hibernate.Session;
@@ -62,6 +65,26 @@ public class CompanyDao {
                             "SELECT COUNT(t) FROM Transport t WHERE t.company.id = :id", Long.class)
                     .setParameter("id", id).getSingleResult();
             return employees + vehicles + transports > 0;
+        }
+    }
+
+    public static List<Company> getCompaniesSortedByName(boolean ascending) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            CriteriaBuilder cb = session.getCriteriaBuilder();
+            CriteriaQuery<Company> cr = cb.createQuery(Company.class);
+            Root<Company> root = cr.from(Company.class);
+            cr.select(root).orderBy(ascending ? cb.asc(root.get("name")) : cb.desc(root.get("name")));
+            return session.createQuery(cr).getResultList();
+        }
+    }
+
+    public static List<Company> getCompaniesByName(String name) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            CriteriaBuilder cb = session.getCriteriaBuilder();
+            CriteriaQuery<Company> cr = cb.createQuery(Company.class);
+            Root<Company> root = cr.from(Company.class);
+            cr.select(root).where(cb.like(cb.lower(root.get("name")), "%" + name.toLowerCase() + "%"));
+            return session.createQuery(cr).getResultList();
         }
     }
 }

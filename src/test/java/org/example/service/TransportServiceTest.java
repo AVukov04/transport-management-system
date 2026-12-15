@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -241,6 +242,27 @@ class TransportServiceTest extends DatabaseTest {
         assertTrue(TransportService.getTransport(transport.getId()).isPaid());
     }
 
+    @Test
+    void transportsAreSortedByDestination() {
+        save(to("Varna", cargo(1, 2)), driver, truck);
+        save(to("Burgas", cargo(3, 4)), driver, truck);
+        save(to("Ruse", cargo(5, 6)), driver, truck);
+
+        assertEquals(List.of("Burgas", "Ruse", "Varna"),
+                destinations(TransportService.getTransportsSortedByDestination(true)));
+        assertEquals(List.of("Varna", "Ruse", "Burgas"),
+                destinations(TransportService.getTransportsSortedByDestination(false)));
+    }
+
+    @Test
+    void transportsAreFoundByPartOfTheDestination() {
+        save(to("Veliko Tarnovo", cargo(1, 2)), driver, truck);
+        save(to("Varna", cargo(3, 4)), driver, truck);
+
+        assertEquals(List.of("Veliko Tarnovo"), destinations(TransportService.getTransportsByDestination("TARN")));
+        assertTrue(TransportService.getTransportsByDestination("Sofia").isEmpty());
+    }
+
     private Transport save(Transport transport, Employee driver, Vehicle vehicle) {
         TransportService.createTransport(transport,
                 company.getId(), client.getId(), driver.getId(), vehicle.getId());
@@ -266,5 +288,14 @@ class TransportServiceTest extends DatabaseTest {
 
     private static LocalDate day(int dayOfMonth) {
         return LocalDate.of(2026, 3, dayOfMonth);
+    }
+
+    private static Transport to(String destination, Transport transport) {
+        transport.setDestination(destination);
+        return transport;
+    }
+
+    private static List<String> destinations(List<Transport> transports) {
+        return transports.stream().map(Transport::getDestination).toList();
     }
 }

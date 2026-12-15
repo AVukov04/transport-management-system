@@ -7,6 +7,8 @@ import org.example.enums.Role;
 import org.example.enums.VehicleType;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -83,5 +85,36 @@ class CompanyServiceTest extends DatabaseTest {
     @Test
     void missingCompanyIsReported() {
         assertRejected("Company with id 999 does not exist!", () -> CompanyService.getCompany(999));
+    }
+
+    @Test
+    void companiesAreSortedByName() {
+        saveCompany("Bravo Trans", "bravo@example.com");
+        saveCompany("Alfa Trans", "alfa@example.com");
+        saveCompany("Charlie Trans", "charlie@example.com");
+
+        assertEquals(List.of("Alfa Trans", "Bravo Trans", "Charlie Trans"),
+                names(CompanyService.getCompaniesSortedByName(true)));
+        assertEquals(List.of("Charlie Trans", "Bravo Trans", "Alfa Trans"),
+                names(CompanyService.getCompaniesSortedByName(false)));
+    }
+
+    @Test
+    void companiesAreFoundByPartOfTheName() {
+        saveCompany("Trans Express", "express@example.com");
+        saveCompany("Fast Cargo", "cargo@example.com");
+
+        assertEquals(List.of("Trans Express"), names(CompanyService.getCompaniesByName("EXPR")));
+        assertTrue(CompanyService.getCompaniesByName("bus").isEmpty());
+    }
+
+    private static void saveCompany(String name, String email) {
+        Company company = TestData.newCompany(email);
+        company.setName(name);
+        CompanyService.createCompany(company);
+    }
+
+    private static List<String> names(List<Company> companies) {
+        return companies.stream().map(Company::getName).toList();
     }
 }
