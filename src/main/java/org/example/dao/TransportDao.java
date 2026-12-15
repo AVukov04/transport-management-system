@@ -7,6 +7,7 @@ import org.example.configuration.SessionFactoryUtil;
 import org.example.entity.Transport;
 import org.hibernate.Session;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -127,6 +128,36 @@ public class TransportDao {
             Root<Transport> root = cr.from(Transport.class);
             cr.select(root).where(cb.like(cb.lower(root.get("destination")), "%" + destination.toLowerCase() + "%"));
             return session.createQuery(cr).getResultList();
+        }
+    }
+
+    public static long countCompletedTransports(LocalDate today) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            return session.createQuery("SELECT COUNT(t) FROM Transport t WHERE t.arrivalDate <= :today", Long.class)
+                    .setParameter("today", today)
+                    .getSingleResult();
+        }
+    }
+
+    public static BigDecimal revenueUntil(LocalDate today) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            BigDecimal sum = session.createQuery(
+                            "SELECT SUM(t.price) FROM Transport t WHERE t.arrivalDate <= :today", BigDecimal.class)
+                    .setParameter("today", today)
+                    .getSingleResult();
+            return sum == null ? BigDecimal.ZERO : sum;
+        }
+    }
+
+    public static BigDecimal revenueBetween(LocalDate from, LocalDate to) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            BigDecimal sum = session.createQuery(
+                            "SELECT SUM(t.price) FROM Transport t WHERE t.arrivalDate BETWEEN :from AND :to",
+                            BigDecimal.class)
+                    .setParameter("from", from)
+                    .setParameter("to", to)
+                    .getSingleResult();
+            return sum == null ? BigDecimal.ZERO : sum;
         }
     }
 }

@@ -1,9 +1,12 @@
 package org.example.service;
 
 import org.example.dao.CompanyDao;
+import org.example.dto.CompanyRevenueDto;
 import org.example.entity.Company;
 import org.example.validator.ValidationUtil;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 public class CompanyService {
@@ -53,5 +56,13 @@ public class CompanyService {
 
     public static List<Company> getCompaniesByName(String name) {
         return CompanyDao.getCompaniesByName(name);
+    }
+
+    public static List<CompanyRevenueDto> getCompaniesSortedByRevenue(boolean ascending) {
+        return CompanyDao.getCompaniesSortedByRevenue(ascending, LocalDate.now());
+    }
+
+    public static List<CompanyRevenueDto> getCompaniesWithRevenueAtLeast(BigDecimal minRevenue) {
+        return CompanyDao.getCompaniesWithRevenueAtLeast(minRevenue, LocalDate.now());
     }
 }

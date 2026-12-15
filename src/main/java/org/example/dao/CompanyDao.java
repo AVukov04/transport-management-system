@@ -4,9 +4,12 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
 import org.example.configuration.SessionFactoryUtil;
+import org.example.dto.CompanyRevenueDto;
 import org.example.entity.Company;
 import org.hibernate.Session;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 public class CompanyDao {
@@ -85,6 +88,49 @@ public class CompanyDao {
             Root<Company> root = cr.from(Company.class);
             cr.select(root).where(cb.like(cb.lower(root.get("name")), "%" + name.toLowerCase() + "%"));
             return session.createQuery(cr).getResultList();
+        }
+    }
+
+    public static List<CompanyRevenueDto> getCompaniesSortedByRevenue(boolean ascending, LocalDate today) {
+        String direction = ascending ? "ASC" : "DESC";
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                            "SELECT new org.example.dto.CompanyRevenueDto(c.id, c.name, SUM(t.price)) " +
+                                    "FROM Company c LEFT JOIN c.transports t ON t.arrivalDate <= :today " +
+                                    "GROUP BY c.id, c.name " +
+                                    "ORDER BY COALESCE(SUM(t.price), 0) " + direction + ", c.name",
+                            CompanyRevenueDto.class)
+                    .setParameter("today", today)
+                    .getResultList();
+        }
+    }
+
+    public static List<CompanyRevenueDto> getCompaniesWithRevenueAtLeast(BigDecimal minRevenue, LocalDate today) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                            "SELECT new org.example.dto.CompanyRevenueDto(c.id, c.name, SUM(t.price)) " +
+                                    "FROM Company c LEFT JOIN c.transports t ON t.arrivalDate <= :today " +
+                                    "GROUP BY c.id, c.name " +
+                                    "HAVING COALESCE(SUM(t.price), 0) >= :minRevenue " +
+                                    "ORDER BY COALESCE(SUM(t.price), 0) DESC, c.name",
+                            CompanyRevenueDto.class)
+                    .setParameter("today", today)
+                    .setParameter("minRevenue", minRevenue)
+                    .getResultList();
+        }
+    }
+
+    public static List<CompanyRevenueDto> getCompaniesRevenueBetween(LocalDate from, LocalDate to) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                            "SELECT new org.example.dto.CompanyRevenueDto(c.id, c.name, SUM(t.price)) " +
+                                    "FROM Company c LEFT JOIN c.transports t ON t.arrivalDate BETWEEN :from AND :to " +
+                                    "GROUP BY c.id, c.name " +
+                                    "ORDER BY c.name",
+                            CompanyRevenueDto.class)
+                    .setParameter("from", from)
+                    .setParameter("to", to)
+                    .getResultList();
         }
     }
 }

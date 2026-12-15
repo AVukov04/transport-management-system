@@ -6,6 +6,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.function.Executable;
 
+import java.math.BigDecimal;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -29,5 +31,9 @@ public abstract class DatabaseTest {
     protected static void assertRejected(String expectedMessage, Executable action) {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, action);
         assertEquals(expectedMessage, exception.getMessage());
+    }
+
+    protected static void assertAmount(String expected, BigDecimal actual) {
+        assertEquals(0, new BigDecimal(expected).compareTo(actual), "expected " + expected + " but was " + actual);
     }
 }

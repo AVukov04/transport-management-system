@@ -2,11 +2,18 @@ package org.example.service;
 
 import org.example.DatabaseTest;
 import org.example.TestData;
+import org.example.dto.CompanyRevenueDto;
+import org.example.entity.Client;
 import org.example.entity.Company;
+import org.example.entity.Employee;
+import org.example.entity.Transport;
+import org.example.entity.Vehicle;
 import org.example.enums.Role;
 import org.example.enums.VehicleType;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -108,10 +115,67 @@ class CompanyServiceTest extends DatabaseTest {
         assertTrue(CompanyService.getCompaniesByName("bus").isEmpty());
     }
 
-    private static void saveCompany(String name, String email) {
+    @Test
+    void companyWithoutCompletedTransportsHasZeroRevenue() {
+        Client client = TestData.saveClient();
+        Company withFutureTransport = saveCompany("Alfa Trans", "alfa@example.com");
+        saveTransport(withFutureTransport, client, "CA1111AA", "300.00", LocalDate.now().plusDays(1));
+        saveCompany("Bravo Trans", "bravo@example.com");
+
+        List<CompanyRevenueDto> companies = CompanyService.getCompaniesSortedByRevenue(true);
+
+        assertEquals(List.of("Alfa Trans", "Bravo Trans"), revenueNames(companies));
+        assertAmount("0", companies.get(0).getRevenue());
+        assertAmount("0", companies.get(1).getRevenue());
+    }
+
+    @Test
+    void companiesAreSortedByRevenue() {
+        saveCompaniesWithRevenue();
+
+        assertEquals(List.of("Bravo Trans", "Charlie Trans", "Alfa Trans"),
+                revenueNames(CompanyService.getCompaniesSortedByRevenue(true)));
+        assertEquals(List.of("Alfa Trans", "Charlie Trans", "Bravo Trans"),
+                revenueNames(CompanyService.getCompaniesSortedByRevenue(false)));
+    }
+
+    @Test
+    void companiesWithRevenueAtLeastIncludeTheLimit() {
+        saveCompaniesWithRevenue();
+
+        assertEquals(List.of("Alfa Trans", "Charlie Trans"),
+                revenueNames(CompanyService.getCompaniesWithRevenueAtLeast(new BigDecimal("100"))));
+        assertEquals(List.of("Alfa Trans"),
+                revenueNames(CompanyService.getCompaniesWithRevenueAtLeast(new BigDecimal("100.01"))));
+    }
+
+    // Alfa 300, Bravo 0, Charlie 100
+    private static void saveCompaniesWithRevenue() {
+        Client client = TestData.saveClient();
+        LocalDate yesterday = LocalDate.now().minusDays(1);
+        saveTransport(saveCompany("Alfa Trans", "alfa@example.com"), client, "CA1111AA", "300.00", yesterday);
+        saveCompany("Bravo Trans", "bravo@example.com");
+        saveTransport(saveCompany("Charlie Trans", "charlie@example.com"), client, "CA2222BB", "100.00", yesterday);
+    }
+
+    private static void saveTransport(Company company, Client client, String registrationNumber,
+                                      String price, LocalDate arrival) {
+        Employee driver = TestData.saveEmployee(company, Role.DRIVER);
+        Vehicle truck = TestData.saveVehicle(company, registrationNumber, VehicleType.TRUCK, 20);
+        Transport transport = TestData.newCargoTransport(arrival, arrival, 1000);
+        transport.setPrice(new BigDecimal(price));
+        TransportService.createTransport(transport, company.getId(), client.getId(), driver.getId(), truck.getId());
+    }
+
+    private static Company saveCompany(String name, String email) {
         Company company = TestData.newCompany(email);
         company.setName(name);
         CompanyService.createCompany(company);
+        return company;
+    }
+
+    private static List<String> revenueNames(List<CompanyRevenueDto> companies) {
+        return companies.stream().map(CompanyRevenueDto::getName).toList();
     }
 
     private static List<String> names(List<Company> companies) {

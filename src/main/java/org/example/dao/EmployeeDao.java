@@ -1,12 +1,14 @@
 package org.example.dao;
 
 import org.example.configuration.SessionFactoryUtil;
+import org.example.dto.DriverStatsDto;
 import org.example.entity.Employee;
 import org.example.enums.Qualification;
 import org.example.enums.Role;
 import org.hibernate.Session;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 
@@ -101,6 +103,21 @@ public class EmployeeDao {
     public static List<Employee> getDrivers() {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
             return session.createQuery("SELECT e FROM Employee e WHERE e.role = :role", Employee.class)
+                    .setParameter("role", Role.DRIVER)
+                    .getResultList();
+        }
+    }
+
+    public static List<DriverStatsDto> getDriverStats(LocalDate today) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                            "SELECT new org.example.dto.DriverStatsDto(e.id, e.firstName, e.lastName, COUNT(t), SUM(t.price)) " +
+                                    "FROM Employee e LEFT JOIN e.transports t ON t.arrivalDate <= :today " +
+                                    "WHERE e.role = :role " +
+                                    "GROUP BY e.id, e.firstName, e.lastName " +
+                                    "ORDER BY COALESCE(SUM(t.price), 0) DESC, e.id",
+                            DriverStatsDto.class)
+                    .setParameter("today", today)
                     .setParameter("role", Role.DRIVER)
                     .getResultList();
         }
