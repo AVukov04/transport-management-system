@@ -95,4 +95,15 @@ public class TransportDao {
             return count > 0;
         }
     }
+
+    public static List<Transport> getUpcomingTransportsOfDriver(long driverId, LocalDate today) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                            "SELECT t FROM Transport t JOIN FETCH t.vehicle " +
+                                    "WHERE t.driver.id = :driverId AND t.arrivalDate >= :today", Transport.class)
+                    .setParameter("driverId", driverId)
+                    .setParameter("today", today)
+                    .getResultList();
+        }
+    }
 }

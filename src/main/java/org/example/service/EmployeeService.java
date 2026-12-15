@@ -1,11 +1,16 @@
 package org.example.service;
 
 import org.example.dao.EmployeeDao;
+import org.example.dao.TransportDao;
 import org.example.entity.Company;
 import org.example.entity.Employee;
+import org.example.entity.Transport;
+import org.example.enums.Qualification;
 import org.example.enums.Role;
+import org.example.validator.TransportValidator;
 import org.example.validator.ValidationUtil;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public class EmployeeService {
@@ -37,6 +42,7 @@ public class EmployeeService {
                 && EmployeeDao.hasTransports(id)) {
             throw new IllegalArgumentException("The employee is a driver of existing transports, the role cannot be changed!");
         }
+        checkUpcomingTransports(id, employee);
         EmployeeDao.updateEmployee(id, employee);
     }
 
@@ -46,6 +52,16 @@ public class EmployeeService {
             throw new IllegalArgumentException("The employee is a driver of existing transports. Delete them first!");
         }
         EmployeeDao.deleteEmployee(id);
+    }
+
+    private static void checkUpcomingTransports(long id, Employee employee) {
+        for (Transport transport : TransportDao.getUpcomingTransportsOfDriver(id, LocalDate.now())) {
+            Qualification required = TransportValidator.getRequiredQualification(transport);
+            if (required != null && !employee.getQualifications().contains(required)) {
+                throw new IllegalArgumentException("The qualification " + required
+                        + " is needed for an upcoming transport of the driver!");
+            }
+        }
     }
 
     private static void validateEmployee(Employee employee) {
