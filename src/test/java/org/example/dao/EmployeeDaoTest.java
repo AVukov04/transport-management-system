@@ -14,8 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class EmployeeDaoTest extends DatabaseTest {
 
-    // An employee is stored in two tables, first in person and then in employee.
-    // The missing company makes only the second insert fail
+    // the person row is inserted, then the employee row fails
     @Test
     void failedCreateLeavesNothingInTheDatabase() {
         Company missingCompany = TestData.newCompany("office@example.com");

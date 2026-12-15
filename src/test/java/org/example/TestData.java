@@ -18,9 +18,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Set;
 
-/**
- * Valid objects for the tests. The "new" methods only create the object, the "save" methods also store it.
- */
 public class TestData {
 
     public static Company newCompany(String email) {

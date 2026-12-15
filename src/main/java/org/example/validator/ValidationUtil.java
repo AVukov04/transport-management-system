@@ -7,10 +7,6 @@ import jakarta.validation.Validator;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * Runs the Bean Validation annotations placed on the entities
- * and turns the violations into one readable message.
- */
 public class ValidationUtil {
     private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
 

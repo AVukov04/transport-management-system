@@ -8,10 +8,6 @@ import org.example.enums.Role;
 import org.example.enums.TransportType;
 import org.example.enums.VehicleType;
 
-/**
- * The business rules for one transport, its driver and its vehicle.
- * Whether they are free in the period depends on the other transports, so it is checked in TransportService.
- */
 public class TransportValidator {
 
     private static final int PASSENGERS_NEEDING_QUALIFICATION = 12;
@@ -28,10 +24,9 @@ public class TransportValidator {
         validateQualification(transport);
     }
 
-    // The qualification the driver must have for this transport, null when none is needed
+    // null when no qualification is needed
     public static Qualification getRequiredQualification(Transport transport) {
         if (transport.getTransportType() == TransportType.CARGO) {
-            // tankers carry special (e.g. flammable) cargo
             return transport.getVehicle().getVehicleType() == VehicleType.TANKER
                     ? Qualification.HAZARDOUS_CARGO : null;
         }
@@ -73,7 +68,7 @@ public class TransportValidator {
         if (vehicle.getVehicleType() == VehicleType.BUS) {
             throw new IllegalArgumentException("A bus cannot be used for cargo transports!");
         }
-        // the capacity of trucks and tankers is in tons, the weight of the cargo is in kg
+        // the capacity is in tons, the weight is in kg
         if (transport.getCargoWeight() > (double) vehicle.getCapacity() * KG_IN_TON) {
             throw new IllegalArgumentException("The cargo is heavier than the capacity of the vehicle ("
                     + vehicle.getCapacity() + " tons)!");

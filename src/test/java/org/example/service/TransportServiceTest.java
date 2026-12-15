@@ -38,8 +38,6 @@ class TransportServiceTest extends DatabaseTest {
         bus = TestData.saveVehicle(company, "CB5678CD", VehicleType.BUS, 50);
     }
 
-    // Rules for every transport
-
     @Test
     void arrivalCannotBeBeforeDeparture() {
         assertRejected("The arrival date cannot be before the departure date!",
@@ -75,8 +73,6 @@ class TransportServiceTest extends DatabaseTest {
 
         assertRejected("The vehicle belongs to another company!", () -> save(cargo(10, 12), driver, otherTruck));
     }
-
-    // Cargo transports
 
     @Test
     void cargoNeedsWeightAndDescription() {
@@ -124,8 +120,6 @@ class TransportServiceTest extends DatabaseTest {
         assertEquals(1, TransportService.getTransports().size());
     }
 
-    // Passenger transports
-
     @Test
     void passengerTransportNeedsPassengerCount() {
         Transport transport = passengers(10, 12, 1);
@@ -169,8 +163,6 @@ class TransportServiceTest extends DatabaseTest {
 
         assertEquals(2, TransportService.getTransports().size());
     }
-
-    // Availability of the driver and the vehicle
 
     @Test
     void driverDoesOnlyOneTransportAtATime() {
@@ -228,8 +220,6 @@ class TransportServiceTest extends DatabaseTest {
 
         assertRejected(VEHICLE_BUSY, () -> update(transport, cargo(10, 15), driver, busyTruck));
     }
-
-    // Payment
 
     @Test
     void paidTransportIsNotInTheUnpaidOnes() {

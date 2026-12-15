@@ -39,7 +39,7 @@ public class VehicleService {
         if (sameNumber != null && !sameNumber.getId().equals(existing.getId())) {
             throw new IllegalArgumentException("A vehicle with this registration number already exists!");
         }
-        // the existing transports were checked against the old type and capacity
+        // the existing transports were checked with the old values
         boolean typeChanged = vehicle.getVehicleType() != existing.getVehicleType();
         boolean capacityReduced = vehicle.getCapacity() < existing.getCapacity();
         if ((typeChanged || capacityReduced) && VehicleDao.hasTransports(id)) {

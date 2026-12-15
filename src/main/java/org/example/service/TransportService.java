@@ -49,7 +49,6 @@ public class TransportService {
         TransportDao.deleteTransport(id);
     }
 
-    // Requirement 6: is the client's debt paid
     public static void setPaid(long id, boolean paid) {
         getTransport(id);
         TransportDao.setPaid(id, paid);
@@ -71,7 +70,6 @@ public class TransportService {
         transport.setVehicle(vehicle);
     }
 
-    // A driver and a vehicle can do only one transport at a time
     private static void validateAvailability(Transport transport, long excludedId) {
         if (TransportDao.isDriverBusy(transport.getDriver().getId(),
                 transport.getDepartureDate(), transport.getArrivalDate(), excludedId)) {

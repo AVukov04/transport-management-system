@@ -9,13 +9,9 @@ import org.junit.jupiter.api.function.Executable;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/**
- * Base class for the tests that work with the database. Every test starts with empty tables.
- */
 public abstract class DatabaseTest {
 
-    // Without the test properties Hibernate would use the ones of the application and could delete real data,
-    // so the check has to be before the SessionFactory is created
+    // runs before the SessionFactory is created, so the real database is never touched
     @BeforeAll
     static void checkThatTheDatabaseIsForTests() {
         String url = new Configuration().getProperty("hibernate.connection.url");

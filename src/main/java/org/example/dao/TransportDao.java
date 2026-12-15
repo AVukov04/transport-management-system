@@ -53,7 +53,6 @@ public class TransportDao {
         });
     }
 
-    // Payment status (requirement 6)
     public static void setPaid(long id, boolean paid) {
         SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
             Transport transport = session.find(Transport.class, id);
@@ -68,9 +67,7 @@ public class TransportDao {
         }
     }
 
-    // Two periods overlap when each one starts before the other one ends.
-    // Only dates are kept (no hours), so a new transport may start on the day the previous one ends.
-    // excludedId is the transport being edited, it must not be compared to itself
+    // a new transport may start on the day the previous one ends
     public static boolean isDriverBusy(long driverId, LocalDate from, LocalDate to, long excludedId) {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
             Long count = session.createQuery(
