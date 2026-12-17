@@ -268,6 +268,18 @@ class TransportServiceTest extends DatabaseTest {
     }
 
     @Test
+    void transportsWithEqualDestinationAreSortedByDepartureDate() {
+        Transport later = save(to("Varna", cargo(5, 6)), driver, truck);
+        Transport earlier = save(to("Varna", cargo(1, 2)), driver, truck);
+        Transport burgas = save(to("Burgas", cargo(3, 4)), driver, truck);
+
+        assertEquals(List.of(burgas.getId(), earlier.getId(), later.getId()),
+                ids(TransportService.getTransportsSortedByDestination(true)));
+        assertEquals(List.of(earlier.getId(), later.getId(), burgas.getId()),
+                ids(TransportService.getTransportsSortedByDestination(false)));
+    }
+
+    @Test
     void transportListsAreLoadedWithTheirRelationsInOneQuery() {
         Employee qualified = TestData.saveEmployee(company, Role.DRIVER, Qualification.HAZARDOUS_CARGO);
         Vehicle tanker = TestData.saveVehicle(company, "CO1111AA", VehicleType.TANKER, 30);
@@ -326,6 +338,10 @@ class TransportServiceTest extends DatabaseTest {
     private static Transport to(String destination, Transport transport) {
         transport.setDestination(destination);
         return transport;
+    }
+
+    private static List<Long> ids(List<Transport> transports) {
+        return transports.stream().map(Transport::getId).toList();
     }
 
     private static List<String> destinations(List<Transport> transports) {

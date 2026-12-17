@@ -122,7 +122,9 @@ public class TransportDao {
             CriteriaBuilder cb = session.getCriteriaBuilder();
             CriteriaQuery<Transport> cr = cb.createQuery(Transport.class);
             Root<Transport> root = fromWithRelations(cr);
-            cr.select(root).orderBy(ascending ? cb.asc(root.get("destination")) : cb.desc(root.get("destination")));
+            cr.select(root).orderBy(
+                    ascending ? cb.asc(root.get("destination")) : cb.desc(root.get("destination")),
+                    cb.asc(root.get("departureDate")));
             return session.createQuery(cr).getResultList();
         }
     }

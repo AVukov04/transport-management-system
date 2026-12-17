@@ -64,7 +64,8 @@ public class EmployeeDao {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
             String order = ascending ? "ASC" : "DESC";
             return session.createQuery(
-                            "SELECT e FROM Employee e ORDER BY e.salary " + order, Employee.class)
+                            "SELECT e FROM Employee e ORDER BY e.salary " + order + ", e.lastName, e.firstName",
+                            Employee.class)
                     .getResultList();
         }
     }
@@ -92,7 +93,8 @@ public class EmployeeDao {
     public static List<Employee> getEmployeesBySalaryBetween(BigDecimal min, BigDecimal max) {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
             return session.createQuery(
-                            "SELECT e FROM Employee e WHERE e.salary BETWEEN :min AND :max ORDER BY e.salary",
+                            "SELECT e FROM Employee e WHERE e.salary BETWEEN :min AND :max " +
+                                    "ORDER BY e.salary, e.lastName, e.firstName",
                             Employee.class)
                     .setParameter("min", min)
                     .setParameter("max", max)

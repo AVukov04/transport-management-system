@@ -146,6 +146,20 @@ class EmployeeServiceTest extends DatabaseTest {
     }
 
     @Test
+    void employeesWithEqualSalaryAreSortedByName() {
+        Employee petrov = saveDriver("2000.00", "Petrov");
+        Employee angelov = saveDriver("2000.00", "Angelov");
+        Employee low = saveDriver("1500.00", "Zhelev");
+
+        assertEquals(List.of(low.getId(), angelov.getId(), petrov.getId()),
+                ids(EmployeeService.getEmployeesSortedBySalary(true)));
+        assertEquals(List.of(angelov.getId(), petrov.getId(), low.getId()),
+                ids(EmployeeService.getEmployeesSortedBySalary(false)));
+        assertEquals(List.of(angelov.getId(), petrov.getId()), ids(EmployeeService.getEmployeesBySalaryBetween(
+                new BigDecimal("2000.00"), new BigDecimal("2000.00"))));
+    }
+
+    @Test
     void employeesWithEqualQualificationCountAreSortedBySalary() {
         Employee none = saveDriver("2000.00");
         Employee both = saveDriver("2000.00", Qualification.HAZARDOUS_CARGO, Qualification.PASSENGER_OVER_12);
@@ -202,6 +216,14 @@ class EmployeeServiceTest extends DatabaseTest {
     private Employee saveDriver(String salary, Qualification... qualifications) {
         Employee employee = TestData.newEmployee(Role.DRIVER, qualifications);
         employee.setSalary(new BigDecimal(salary));
+        EmployeeService.createEmployee(employee, company.getId());
+        return employee;
+    }
+
+    private Employee saveDriver(String salary, String lastName) {
+        Employee employee = TestData.newEmployee(Role.DRIVER);
+        employee.setSalary(new BigDecimal(salary));
+        employee.setLastName(lastName);
         EmployeeService.createEmployee(employee, company.getId());
         return employee;
     }
