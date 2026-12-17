@@ -84,6 +84,9 @@ public class TransportValidator {
         if (transport.getCargoWeight() != null) {
             throw new IllegalArgumentException("A passenger transport cannot have cargo weight!");
         }
+        if (transport.getCargoDescription() != null) {
+            throw new IllegalArgumentException("A passenger transport cannot have a cargo description!");
+        }
         if (vehicle.getVehicleType() != VehicleType.BUS) {
             throw new IllegalArgumentException("Passengers can be transported only by bus!");
         }

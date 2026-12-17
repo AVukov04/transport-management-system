@@ -143,6 +143,14 @@ class TransportServiceTest extends DatabaseTest {
     }
 
     @Test
+    void passengerTransportHasNoCargoDescription() {
+        Transport transport = passengers(10, 12, 5);
+        transport.setCargoDescription("Luggage");
+
+        assertRejected("A passenger transport cannot have a cargo description!", () -> save(transport, driver, bus));
+    }
+
+    @Test
     void passengersTravelOnlyByBus() {
         assertRejected("Passengers can be transported only by bus!",
                 () -> save(passengers(10, 12, 5), driver, truck));
