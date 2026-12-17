@@ -19,9 +19,5 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # the real file is not in git, the template is enough for H2
-      - name: Create test configuration
-        run: cp src/test/resources/hibernate.properties.template src/test/resources/hibernate.properties
-
       - name: Run tests
         run: ./gradlew test

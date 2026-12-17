@@ -19,7 +19,7 @@ public abstract class DatabaseTest {
         String url = new Configuration().getProperty("hibernate.connection.url");
         if (url == null || !url.startsWith("jdbc:h2:mem:")) {
             throw new IllegalStateException("The tests run only with an H2 in-memory database! "
-                    + "Copy src/test/resources/hibernate.properties.template to hibernate.properties in the same folder.");
+                    + "Fix or delete src/test/resources/hibernate.properties, then the template is used.");
         }
     }
 

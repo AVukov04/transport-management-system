@@ -47,3 +47,12 @@ run {
 test {
     useJUnitPlatform()
 }
+
+// without a local hibernate.properties the tests use the H2 template
+processTestResources {
+    if (!file('src/test/resources/hibernate.properties').exists()) {
+        from('src/test/resources/hibernate.properties.template') {
+            rename { 'hibernate.properties' }
+        }
+    }
+}
