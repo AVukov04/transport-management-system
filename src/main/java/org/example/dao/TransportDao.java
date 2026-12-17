@@ -2,6 +2,7 @@ package org.example.dao;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Root;
 import org.example.configuration.SessionFactoryUtil;
 import org.example.entity.Transport;
@@ -13,13 +14,18 @@ import java.util.List;
 
 public class TransportDao {
 
+    // loads the related entities in the same query instead of one more query for each of them
+    private static final String SELECT_WITH_RELATIONS = "SELECT t FROM Transport t " +
+            "JOIN FETCH t.company JOIN FETCH t.client JOIN FETCH t.vehicle " +
+            "JOIN FETCH t.driver d LEFT JOIN FETCH d.qualifications ";
+
     public static void createTransport(Transport transport) {
         SessionFactoryUtil.getSessionFactory().inTransaction(session -> session.persist(transport));
     }
 
     public static List<Transport> getTransports() {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            return session.createQuery("SELECT t FROM Transport t", Transport.class)
+            return session.createQuery(SELECT_WITH_RELATIONS, Transport.class)
                     .getResultList();
         }
     }
@@ -66,7 +72,7 @@ public class TransportDao {
 
     public static List<Transport> getUnpaidTransports() {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            return session.createQuery("SELECT t FROM Transport t WHERE t.paid = false", Transport.class)
+            return session.createQuery(SELECT_WITH_RELATIONS + "WHERE t.paid = false", Transport.class)
                     .getResultList();
         }
     }
@@ -103,8 +109,8 @@ public class TransportDao {
     public static List<Transport> getUpcomingTransportsOfDriver(long driverId, LocalDate today) {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
             return session.createQuery(
-                            "SELECT t FROM Transport t JOIN FETCH t.vehicle " +
-                                    "WHERE t.driver.id = :driverId AND t.arrivalDate >= :today", Transport.class)
+                            SELECT_WITH_RELATIONS + "WHERE d.id = :driverId AND t.arrivalDate >= :today",
+                            Transport.class)
                     .setParameter("driverId", driverId)
                     .setParameter("today", today)
                     .getResultList();
@@ -115,7 +121,7 @@ public class TransportDao {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
             CriteriaBuilder cb = session.getCriteriaBuilder();
             CriteriaQuery<Transport> cr = cb.createQuery(Transport.class);
-            Root<Transport> root = cr.from(Transport.class);
+            Root<Transport> root = fromWithRelations(cr);
             cr.select(root).orderBy(ascending ? cb.asc(root.get("destination")) : cb.desc(root.get("destination")));
             return session.createQuery(cr).getResultList();
         }
@@ -125,7 +131,7 @@ public class TransportDao {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
             CriteriaBuilder cb = session.getCriteriaBuilder();
             CriteriaQuery<Transport> cr = cb.createQuery(Transport.class);
-            Root<Transport> root = cr.from(Transport.class);
+            Root<Transport> root = fromWithRelations(cr);
             cr.select(root).where(cb.like(cb.lower(root.get("destination")), "%" + destination.toLowerCase() + "%"));
             return session.createQuery(cr).getResultList();
         }
@@ -159,5 +165,15 @@ public class TransportDao {
                     .getSingleResult();
             return sum == null ? BigDecimal.ZERO : sum;
         }
+    }
+
+    // the same as SELECT_WITH_RELATIONS, for the Criteria API
+    private static Root<Transport> fromWithRelations(CriteriaQuery<Transport> cr) {
+        Root<Transport> root = cr.from(Transport.class);
+        root.fetch("company");
+        root.fetch("client");
+        root.fetch("vehicle");
+        root.fetch("driver").fetch("qualifications", JoinType.LEFT);
+        return root;
     }
 }

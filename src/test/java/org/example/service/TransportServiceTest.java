@@ -2,6 +2,8 @@ package org.example.service;
 
 import org.example.DatabaseTest;
 import org.example.TestData;
+import org.example.configuration.SessionFactoryUtil;
+import org.example.dao.TransportDao;
 import org.example.entity.Client;
 import org.example.entity.Company;
 import org.example.entity.Employee;
@@ -11,10 +13,12 @@ import org.example.enums.Qualification;
 import org.example.enums.Role;
 import org.example.enums.VehicleType;
 import org.junit.jupiter.api.BeforeEach;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -261,6 +265,35 @@ class TransportServiceTest extends DatabaseTest {
 
         assertEquals(List.of("Veliko Tarnovo"), destinations(TransportService.getTransportsByDestination("TARN")));
         assertTrue(TransportService.getTransportsByDestination("Sofia").isEmpty());
+    }
+
+    @Test
+    void transportListsAreLoadedWithTheirRelationsInOneQuery() {
+        Employee qualified = TestData.saveEmployee(company, Role.DRIVER, Qualification.HAZARDOUS_CARGO);
+        Vehicle tanker = TestData.saveVehicle(company, "CO1111AA", VehicleType.TANKER, 30);
+        save(cargo(10, 12), driver, truck);
+        TransportService.createTransport(cargo(10, 12), company.getId(), TestData.saveClient().getId(),
+                qualified.getId(), tanker.getId());
+
+        assertOneQuery(TransportService::getTransports);
+        assertOneQuery(TransportService::getUnpaidTransports);
+        assertOneQuery(() -> TransportService.getTransportsSortedByDestination(true));
+        assertOneQuery(() -> TransportService.getTransportsByDestination("Varna"));
+        assertOneQuery(() -> TransportDao.getUpcomingTransportsOfDriver(qualified.getId(), day(1)));
+    }
+
+    private static void assertOneQuery(Supplier<List<Transport>> query) {
+        Statistics statistics = SessionFactoryUtil.getSessionFactory().getStatistics();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+        try {
+            List<Transport> transports = query.get();
+            assertEquals(1, statistics.getPrepareStatementCount());
+            // the session is closed here, so this works only if everything was loaded
+            transports.forEach(t -> t.getDriver().getQualifications().size());
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
     }
 
     private Transport save(Transport transport, Employee driver, Vehicle vehicle) {
