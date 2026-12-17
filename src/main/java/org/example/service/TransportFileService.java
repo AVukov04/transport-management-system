@@ -33,6 +33,9 @@ public class TransportFileService {
     // without it Excel does not recognise UTF-8 and shows Cyrillic text wrongly
     private static final char BOM = '\uFEFF';
 
+    // Excel runs a cell that starts with one of these as a formula
+    private static final String FORMULA_START = "=+-@\t\r";
+
     // the header is read from the first line of the file
     private static final CSVFormat READ_FORMAT = CSVFormat.DEFAULT.builder()
             .setHeader()
@@ -55,7 +58,7 @@ public class TransportFileService {
         } catch (AccessDeniedException e) {
             throw new IllegalArgumentException("No permission to write " + path.toAbsolutePath() + "!");
         } catch (IOException e) {
-            throw new IllegalArgumentException("The file could not be written: " + e.getMessage());
+            throw writeError(e);
         }
         writeTransports(transports, writer);
         return transports.size();
@@ -70,23 +73,23 @@ public class TransportFileService {
             for (Transport t : transports) {
                 printer.printRecord(
                         t.getId(),
-                        t.getDepartureLocation(),
-                        t.getDestination(),
+                        asText(t.getDepartureLocation()),
+                        asText(t.getDestination()),
                         t.getDepartureDate(),
                         t.getArrivalDate(),
                         t.getPrice().toPlainString(),
                         t.getTransportType(),
                         t.getCargoWeight() == null ? null : BigDecimal.valueOf(t.getCargoWeight()).toPlainString(),
                         t.getPassengerCount(),
-                        t.getCargoDescription(),
+                        asText(t.getCargoDescription()),
                         t.isPaid(),
-                        t.getCompany().getName(),
-                        t.getClient().getFirstName() + " " + t.getClient().getLastName(),
-                        t.getDriver().getFirstName() + " " + t.getDriver().getLastName(),
-                        t.getVehicle().getRegistrationNumber());
+                        asText(t.getCompany().getName()),
+                        asText(t.getClient().getFirstName() + " " + t.getClient().getLastName()),
+                        asText(t.getDriver().getFirstName() + " " + t.getDriver().getLastName()),
+                        asText(t.getVehicle().getRegistrationNumber()));
             }
         } catch (IOException e) {
-            throw new IllegalArgumentException("The file could not be written: " + e.getMessage());
+            throw writeError(e);
         }
     }
 
@@ -123,11 +126,12 @@ public class TransportFileService {
                 if (!row.isConsistent()) {
                     throw new IllegalArgumentException("Invalid file format in row " + row.getRecordNumber() + "!");
                 }
-                result.add(new TransportFileDto(row.get("id"), row.get("departureLocation"),
-                        row.get("destination"), row.get("departureDate"), row.get("arrivalDate"), row.get("price"),
-                        row.get("transportType"), row.get("cargoWeight"), row.get("passengerCount"),
-                        row.get("cargoDescription"), row.get("paid"), row.get("company"), row.get("client"),
-                        row.get("driver"), row.get("vehicle")));
+                result.add(new TransportFileDto(row.get("id"), fromText(row.get("departureLocation")),
+                        fromText(row.get("destination")), row.get("departureDate"), row.get("arrivalDate"),
+                        row.get("price"), row.get("transportType"), row.get("cargoWeight"),
+                        row.get("passengerCount"), fromText(row.get("cargoDescription")), row.get("paid"),
+                        fromText(row.get("company")), fromText(row.get("client")), fromText(row.get("driver")),
+                        fromText(row.get("vehicle"))));
             }
             return result;
         } catch (UncheckedIOException e) {
@@ -138,11 +142,30 @@ public class TransportFileService {
         }
     }
 
-    private static IllegalArgumentException readError(IOException e) {
+    // a wrong file is the user's mistake, other IO errors are not
+    private static RuntimeException readError(IOException e) {
         if (e instanceof CharacterCodingException) {
             return new IllegalArgumentException("The file is not saved in UTF-8 encoding!");
         }
-        return new IllegalArgumentException("The file could not be read: " + e.getMessage());
+        return new UncheckedIOException("The file could not be read: " + e.getMessage(), e);
+    }
+
+    private static UncheckedIOException writeError(IOException e) {
+        return new UncheckedIOException("The file could not be written: " + e.getMessage(), e);
+    }
+
+    // a leading ' makes Excel show the value as text; a value that already starts with ' gets one too,
+    // so that reading removes exactly the one added here
+    private static String asText(String value) {
+        if (value != null && !value.isEmpty()
+                && (FORMULA_START.indexOf(value.charAt(0)) >= 0 || value.charAt(0) == '\'')) {
+            return "'" + value;
+        }
+        return value;
+    }
+
+    private static String fromText(String value) {
+        return value.startsWith("'") ? value.substring(1) : value;
     }
 
     // checked before opening, because on Linux a folder can be opened for reading

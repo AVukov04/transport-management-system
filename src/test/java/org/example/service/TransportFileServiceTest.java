@@ -18,6 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
@@ -30,6 +31,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TransportFileServiceTest extends DatabaseTest {
@@ -107,8 +109,9 @@ class TransportFileServiceTest extends DatabaseTest {
     void fileIsClosedWhenSavingFails() {
         SpyWriter writer = new SpyWriter(true);
 
-        assertRejected("The file could not be written: disk is full",
+        UncheckedIOException error = assertThrows(UncheckedIOException.class,
                 () -> TransportFileService.writeTransports(List.of(), writer));
+        assertEquals("The file could not be written: disk is full", error.getMessage());
         assertTrue(writer.closed);
     }
 
@@ -126,6 +129,48 @@ class TransportFileServiceTest extends DatabaseTest {
 
         assertRejected("The file is not a transports file!", () -> TransportFileService.readTransports(reader));
         assertTrue(reader.closed);
+    }
+
+    @Test
+    void fileIsClosedWhenTheDiskFailsWhileReading() {
+        SpyReader reader = new SpyReader(String.join(",", COLUMNS) + "\n", true);
+
+        UncheckedIOException error = assertThrows(UncheckedIOException.class,
+                () -> TransportFileService.readTransports(reader));
+        assertEquals("The file could not be read: device error", error.getMessage());
+        assertTrue(reader.closed);
+    }
+
+    @Test
+    void valuesThatExcelRunsAsFormulasAreSavedAsText() throws IOException {
+        Vehicle truck = TestData.saveVehicle(company, "CA1234AB", VehicleType.TRUCK, 20);
+        Transport transport = TestData.newCargoTransport(day(10), day(12), 1000);
+        transport.setDestination("+Varna");
+        transport.setCargoDescription("=HYPERLINK(\"http://example.com\")");
+        save(transport, truck);
+        Path file = folder.resolve("transports.csv");
+
+        TransportFileService.exportTransports(file);
+
+        String text = Files.readString(file);
+        assertTrue(text.contains(",'+Varna,"));
+        assertTrue(text.contains("\"'=HYPERLINK(\"\"http://example.com\"\")\""));
+        TransportFileDto read = TransportFileService.readTransports(file).getFirst();
+        assertEquals("+Varna", read.getDestination());
+        assertEquals("=HYPERLINK(\"http://example.com\")", read.getCargoDescription());
+    }
+
+    @Test
+    void valueStartingWithAnApostropheIsReadBackUnchanged() {
+        Vehicle truck = TestData.saveVehicle(company, "CA1234AB", VehicleType.TRUCK, 20);
+        Transport transport = TestData.newCargoTransport(day(10), day(12), 1000);
+        transport.setCargoDescription("'Special' boxes");
+        save(transport, truck);
+        Path file = folder.resolve("transports.csv");
+
+        TransportFileService.exportTransports(file);
+
+        assertEquals("'Special' boxes", TransportFileService.readTransports(file).getFirst().getCargoDescription());
     }
 
     @Test
@@ -291,11 +336,27 @@ class TransportFileServiceTest extends DatabaseTest {
         }
     }
 
+    // remembers whether it was closed; can also fail after the header like a broken disk
     private static class SpyReader extends BufferedReader {
+        final boolean failing;
         boolean closed;
 
         SpyReader(String text) {
+            this(text, false);
+        }
+
+        SpyReader(String text, boolean failing) {
             super(new StringReader(text));
+            this.failing = failing;
+        }
+
+        @Override
+        public int read(char[] chars, int offset, int length) throws IOException {
+            int count = super.read(chars, offset, length);
+            if (failing && count == -1) {
+                throw new IOException("device error");
+            }
+            return count;
         }
 
         @Override
