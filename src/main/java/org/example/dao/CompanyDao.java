@@ -11,6 +11,7 @@ import org.hibernate.Session;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 public class CompanyDao {
 
@@ -86,7 +87,8 @@ public class CompanyDao {
             CriteriaBuilder cb = session.getCriteriaBuilder();
             CriteriaQuery<Company> cr = cb.createQuery(Company.class);
             Root<Company> root = cr.from(Company.class);
-            cr.select(root).where(cb.like(cb.lower(root.get("name")), "%" + name.toLowerCase() + "%"));
+            // unlike LIKE, locate has no special characters
+            cr.select(root).where(cb.gt(cb.locate(cb.lower(root.get("name")), name.toLowerCase(Locale.ROOT)), 0));
             return session.createQuery(cr).getResultList();
         }
     }

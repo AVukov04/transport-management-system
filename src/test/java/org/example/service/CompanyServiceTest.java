@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -124,6 +125,40 @@ class CompanyServiceTest extends DatabaseTest {
 
         assertEquals(List.of("Trans Express"), names(CompanyService.getCompaniesByName("EXPR")));
         assertTrue(CompanyService.getCompaniesByName("bus").isEmpty());
+    }
+
+    @Test
+    void percentAndUnderscoreAreOrdinaryCharactersInTheSearch() {
+        saveCompany("Cargo 100%", "percent@example.com");
+        saveCompany("Cargo_Trans", "underscore@example.com");
+        saveCompany("Cargo 1000", "cargo@example.com");
+
+        assertEquals(List.of("Cargo 100%"), names(CompanyService.getCompaniesByName("%")));
+        assertEquals(List.of("Cargo_Trans"), names(CompanyService.getCompaniesByName("_")));
+        assertTrue(CompanyService.getCompaniesByName("c%o").isEmpty());
+    }
+
+    @Test
+    void emptySearchReturnsAllCompanies() {
+        saveCompany("Trans Express", "express@example.com");
+        saveCompany("Fast Cargo", "cargo@example.com");
+
+        assertEquals(2, CompanyService.getCompaniesByName(null).size());
+        assertEquals(2, CompanyService.getCompaniesByName("").size());
+        assertEquals(2, CompanyService.getCompaniesByName("  ").size());
+        assertEquals(List.of("Fast Cargo"), names(CompanyService.getCompaniesByName(" cargo ")));
+    }
+
+    @Test
+    void searchDoesNotDependOnTheLanguageOfTheComputer() {
+        saveCompany("Vidin Trans", "vidin@example.com");
+        Locale original = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            assertEquals(List.of("Vidin Trans"), names(CompanyService.getCompaniesByName("VIDIN")));
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 
     @Test

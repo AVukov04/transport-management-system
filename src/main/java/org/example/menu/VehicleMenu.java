@@ -4,6 +4,8 @@ import org.example.entity.Vehicle;
 import org.example.enums.VehicleType;
 import org.example.service.VehicleService;
 
+import java.util.Locale;
+
 import static org.example.menu.ConsoleInput.*;
 import static org.example.menu.ConsoleOutput.printAll;
 
@@ -45,7 +47,7 @@ public class VehicleMenu {
 
     private static Vehicle readVehicle() {
         Vehicle vehicle = new Vehicle();
-        vehicle.setRegistrationNumber(readString("Registration number (e.g. CA1234AB)").toUpperCase());
+        vehicle.setRegistrationNumber(readString("Registration number (e.g. CA1234AB)").toUpperCase(Locale.ROOT));
         vehicle.setVehicleType(readEnum("Type", VehicleType.class));
         vehicle.setCapacity(readInt("Capacity (seats or tons)"));
         return vehicle;

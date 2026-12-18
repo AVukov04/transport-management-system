@@ -39,7 +39,8 @@ public class CompanyMenu {
             }
             case "5" -> printAll(CompanyService.getCompaniesSortedByName(readYesNo("Ascending")),
                     CompanyMenu::format);
-            case "6" -> printAll(CompanyService.getCompaniesByName(readString("Name")), CompanyMenu::format);
+            case "6" -> printAll(CompanyService.getCompaniesByName(readString("Name (empty for all)")),
+                    CompanyMenu::format);
             case "7" -> printAll(CompanyService.getCompaniesSortedByRevenue(readYesNo("Ascending")),
                     CompanyMenu::formatRevenue);
             case "8" -> printAll(CompanyService.getCompaniesWithRevenueAtLeast(readBigDecimal("Minimal revenue")),

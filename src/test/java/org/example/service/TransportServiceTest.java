@@ -314,6 +314,18 @@ class TransportServiceTest extends DatabaseTest {
 
         assertEquals(List.of("Veliko Tarnovo"), destinations(TransportService.getTransportsByDestination("TARN")));
         assertTrue(TransportService.getTransportsByDestination("Sofia").isEmpty());
+        assertTrue(TransportService.getTransportsByDestination("V%a").isEmpty());
+        assertTrue(TransportService.getTransportsByDestination("V_rna").isEmpty());
+    }
+
+    @Test
+    void emptySearchReturnsAllTransports() {
+        save(to("Veliko Tarnovo", cargo(1, 2)), driver, truck);
+        save(to("Varna", cargo(3, 4)), driver, truck);
+
+        assertEquals(2, TransportService.getTransportsByDestination(null).size());
+        assertEquals(2, TransportService.getTransportsByDestination("").size());
+        assertEquals(2, TransportService.getTransportsByDestination("  ").size());
     }
 
     @Test

@@ -51,7 +51,8 @@ public class TransportMenu {
             case "6" -> printAll(TransportService.getUnpaidTransports(), TransportMenu::format);
             case "7" -> printAll(TransportService.getTransportsSortedByDestination(readYesNo("Ascending")),
                     TransportMenu::format);
-            case "8" -> printAll(TransportService.getTransportsByDestination(readString("Destination")),
+            case "8" -> printAll(
+                    TransportService.getTransportsByDestination(readString("Destination (empty for all)")),
                     TransportMenu::format);
             default -> System.out.println("Invalid choice!");
         }

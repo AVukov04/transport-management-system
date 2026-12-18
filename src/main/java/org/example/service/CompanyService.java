@@ -55,7 +55,10 @@ public class CompanyService {
     }
 
     public static List<Company> getCompaniesByName(String name) {
-        return CompanyDao.getCompaniesByName(name);
+        if (name == null || name.isBlank()) {
+            return CompanyDao.getCompanies();
+        }
+        return CompanyDao.getCompaniesByName(name.strip());
     }
 
     public static List<CompanyRevenueDto> getCompaniesSortedByRevenue(boolean ascending) {

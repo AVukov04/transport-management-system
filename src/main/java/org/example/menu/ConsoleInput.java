@@ -3,6 +3,7 @@ package org.example.menu;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Locale;
 import java.util.Scanner;
 
 public class ConsoleInput {
@@ -107,7 +108,7 @@ public class ConsoleInput {
 
     public static boolean readYesNo(String prompt) {
         while (true) {
-            String text = readString(prompt + " (y/n)").toLowerCase();
+            String text = readString(prompt + " (y/n)").toLowerCase(Locale.ROOT);
             if (text.equals("y") || text.equals("yes")) {
                 return true;
             }
@@ -124,7 +125,7 @@ public class ConsoleInput {
             options.append(options.length() == 0 ? "" : ", ").append(constant.name());
         }
         while (true) {
-            String text = readString(prompt + " [" + options + "]").toUpperCase();
+            String text = readString(prompt + " [" + options + "]").toUpperCase(Locale.ROOT);
             try {
                 return Enum.valueOf(type, text);
             } catch (IllegalArgumentException e) {

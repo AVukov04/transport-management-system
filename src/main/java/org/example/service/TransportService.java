@@ -73,7 +73,10 @@ public class TransportService {
     }
 
     public static List<Transport> getTransportsByDestination(String destination) {
-        return TransportDao.getTransportsByDestination(destination);
+        if (destination == null || destination.isBlank()) {
+            return TransportDao.getTransports();
+        }
+        return TransportDao.getTransportsByDestination(destination.strip());
     }
 
     private static void assignCompanyAndClient(Transport transport, long companyId, long clientId) {

@@ -11,6 +11,7 @@ import org.hibernate.Session;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 public class TransportDao {
 
@@ -144,7 +145,9 @@ public class TransportDao {
             CriteriaBuilder cb = session.getCriteriaBuilder();
             CriteriaQuery<Transport> cr = cb.createQuery(Transport.class);
             Root<Transport> root = fromWithRelations(cr);
-            cr.select(root).where(cb.like(cb.lower(root.get("destination")), "%" + destination.toLowerCase() + "%"));
+            // unlike LIKE, locate has no special characters
+            cr.select(root).where(cb.gt(
+                    cb.locate(cb.lower(root.get("destination")), destination.toLowerCase(Locale.ROOT)), 0));
             return session.createQuery(cr).getResultList();
         }
     }
