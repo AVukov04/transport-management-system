@@ -46,6 +46,8 @@ run {
 
 test {
     useJUnitPlatform()
+    // the tests always use their own H2 database, not the one set for the application
+    environment.keySet().removeAll(['TMS_DB_URL', 'TMS_DB_USER', 'TMS_DB_PASSWORD'])
 }
 
 // without a local hibernate.properties the tests use the H2 template

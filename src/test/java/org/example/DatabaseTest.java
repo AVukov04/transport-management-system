@@ -1,7 +1,6 @@
 package org.example;
 
 import org.example.configuration.SessionFactoryUtil;
-import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.function.Executable;
@@ -16,10 +15,10 @@ public abstract class DatabaseTest {
     // runs before the SessionFactory is created, so the real database is never touched
     @BeforeAll
     static void checkThatTheDatabaseIsForTests() {
-        String url = new Configuration().getProperty("hibernate.connection.url");
+        String url = SessionFactoryUtil.createConfiguration().getProperty("hibernate.connection.url");
         if (url == null || !url.startsWith("jdbc:h2:mem:")) {
             throw new IllegalStateException("The tests run only with an H2 in-memory database! "
-                    + "Fix or delete src/test/resources/hibernate.properties, then the template is used.");
+                    + "Unset TMS_DB_URL, and fix or delete src/test/resources/hibernate.properties.");
         }
     }
 

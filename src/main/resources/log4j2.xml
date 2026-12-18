@@ -1,63 +1,20 @@
-<Configuration monitorInterval="60">
-
-    <Properties>
-        <Property name="log-path">
-            PropertiesConfiguration
-        </Property>
-    </Properties>
+<Configuration>
 
     <Appenders>
-
-        <Console name="Console-Appender"
-                 target="SYSTEM_OUT">
-
-            <PatternLayout>
-
-                <pattern>
-                    [%-5level]
-                    %d{yyyy-MM-dd HH:mm:ss.SSS}
-                    [%t]
-                    %c{1}
-                    - %msg%n
-                </pattern>
-
-            </PatternLayout>
-
+        <!-- stderr, so that the logs do not mix with the menu on stdout -->
+        <Console name="Console" target="SYSTEM_ERR">
+            <PatternLayout pattern="[%-5level] %c{1} - %msg%n"/>
         </Console>
-
     </Appenders>
 
     <Loggers>
+        <!-- the built-in pool warns on every start; it is enough for a console application -->
+        <Logger name="org.hibernate.orm.connections.pooling" level="error"/>
 
-        <Logger
-                name="org.hibernate.SQL"
-                level="debug"
-                additivity="false">
-
-            <AppenderRef
-                    ref="Console-Appender"/>
-
-        </Logger>
-
-        <Logger
-                name=
-                        "org.hibernate.type.descriptor.sql"
-
-                level="trace"
-                additivity="false">
-
-            <AppenderRef
-                    ref="Console-Appender"/>
-
-        </Logger>
-
-        <Root level="info">
-
-            <AppenderRef
-                    ref="Console-Appender"/>
-
+        <!-- only problems are shown; hibernate.show_sql=true prints the SQL queries -->
+        <Root level="warn">
+            <AppenderRef ref="Console"/>
         </Root>
-
     </Loggers>
 
 </Configuration>

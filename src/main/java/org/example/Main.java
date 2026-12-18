@@ -1,12 +1,15 @@
 package org.example;
 
 import org.example.configuration.SessionFactoryUtil;
-import org.hibernate.Session;
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+import org.example.menu.ConsoleMenu;
+
 public class Main {
-    public static void main(String[] args){
-        Session session = SessionFactoryUtil.getSessionFactory().openSession();
-        session.close();
+
+    public static void main(String[] args) {
+        try {
+            ConsoleMenu.run();
+        } finally {
+            SessionFactoryUtil.close();
+        }
     }
 }
