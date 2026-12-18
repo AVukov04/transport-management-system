@@ -86,12 +86,12 @@ public class TransportDao {
         }
     }
 
-    // a new transport may start on the day the previous one ends
+    // two transports on the same day overlap: a driver or a vehicle does one transport a day
     public static boolean isDriverBusy(long driverId, LocalDate from, LocalDate to, long excludedId) {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
             Long count = session.createQuery(
                             "SELECT COUNT(t) FROM Transport t WHERE t.driver.id = :driverId AND t.id <> :excludedId " +
-                                    "AND t.departureDate < :to AND t.arrivalDate > :from", Long.class)
+                                    "AND t.departureDate <= :to AND t.arrivalDate >= :from", Long.class)
                     .setParameter("driverId", driverId)
                     .setParameter("excludedId", excludedId)
                     .setParameter("from", from)
@@ -105,7 +105,7 @@ public class TransportDao {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
             Long count = session.createQuery(
                             "SELECT COUNT(t) FROM Transport t WHERE t.vehicle.id = :vehicleId AND t.id <> :excludedId " +
-                                    "AND t.departureDate < :to AND t.arrivalDate > :from", Long.class)
+                                    "AND t.departureDate <= :to AND t.arrivalDate >= :from", Long.class)
                     .setParameter("vehicleId", vehicleId)
                     .setParameter("excludedId", excludedId)
                     .setParameter("from", from)

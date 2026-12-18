@@ -198,11 +198,36 @@ class TransportServiceTest extends DatabaseTest {
     }
 
     @Test
-    void nextTransportCanStartOnTheDayThePreviousOneEnds() {
+    void driverCannotStartOnTheDayThePreviousTransportEnds() {
+        Vehicle secondTruck = saveSecondTruck();
         save(cargo(10, 15), driver, truck);
 
-        save(cargo(15, 18), driver, truck);
-        save(cargo(8, 10), driver, truck);
+        assertRejected(DRIVER_BUSY, () -> save(cargo(15, 18), driver, secondTruck));
+        assertRejected(DRIVER_BUSY, () -> save(cargo(8, 10), driver, secondTruck));
+    }
+
+    @Test
+    void vehicleCannotStartOnTheDayThePreviousTransportEnds() {
+        Employee secondDriver = TestData.saveEmployee(company, Role.DRIVER);
+        save(cargo(10, 15), driver, truck);
+
+        assertRejected(VEHICLE_BUSY, () -> save(cargo(15, 18), secondDriver, truck));
+        assertRejected(VEHICLE_BUSY, () -> save(cargo(8, 10), secondDriver, truck));
+    }
+
+    @Test
+    void twoOneDayTransportsOnTheSameDayAreRejected() {
+        save(cargo(10, 10), driver, truck);
+
+        assertRejected(DRIVER_BUSY, () -> save(cargo(10, 10), driver, saveSecondTruck()));
+    }
+
+    @Test
+    void nextTransportCanStartOnTheFollowingDay() {
+        save(cargo(10, 15), driver, truck);
+
+        save(cargo(16, 18), driver, truck);
+        save(cargo(8, 9), driver, truck);
 
         assertEquals(3, TransportService.getTransports().size());
     }
