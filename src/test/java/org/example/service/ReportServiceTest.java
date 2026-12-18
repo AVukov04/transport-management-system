@@ -2,6 +2,7 @@ package org.example.service;
 
 import org.example.DatabaseTest;
 import org.example.TestData;
+import org.example.dto.ClientDebtDto;
 import org.example.dto.CompanyRevenueDto;
 import org.example.dto.DriverStatsDto;
 import org.example.entity.Client;
@@ -19,6 +20,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReportServiceTest extends DatabaseTest {
 
@@ -110,10 +112,60 @@ class ReportServiceTest extends DatabaseTest {
         assertAmount("200.00", companies.get(1).getRevenue());
     }
 
-    private void save(Transport transport, String price) {
+    @Test
+    void withoutUnpaidTransportsNothingIsOwed() {
+        Transport paid = save(arrivingOn(today.minusDays(1)), "100.00");
+        TransportService.setPaid(paid.getId(), true);
+
+        assertAmount("0", ReportService.getUnpaidAmount());
+        assertTrue(ReportService.getClientsWithDebt().isEmpty());
+    }
+
+    @Test
+    void unpaidAmountIncludesUpcomingTransports() {
+        save(arrivingOn(today.minusDays(10)), "100.00");
+        save(arrivingOn(today.plusDays(5)), "200.00");
+        Transport paid = save(arrivingOn(today.minusDays(5)), "400.00");
+        TransportService.setPaid(paid.getId(), true);
+
+        assertAmount("300.00", ReportService.getUnpaidAmount());
+    }
+
+    @Test
+    void clientsWithDebtAreSortedByAmountAndSkipClientsWhoPaid() {
+        Client big = saveClient("big@example.com");
+        Client paidUp = saveClient("paid@example.com");
+        save(arrivingOn(today.minusDays(30)), client, "100.00");
+        save(arrivingOn(today.minusDays(25)), client, "200.00");
+        save(arrivingOn(today.minusDays(20)), big, "500.00");
+        Transport paid = save(arrivingOn(today.minusDays(15)), paidUp, "900.00");
+        TransportService.setPaid(paid.getId(), true);
+
+        List<ClientDebtDto> debts = ReportService.getClientsWithDebt();
+
+        assertEquals(List.of(big.getId(), client.getId()), debts.stream().map(ClientDebtDto::getId).toList());
+        assertEquals(1, debts.get(0).getTransportCount());
+        assertAmount("500.00", debts.get(0).getAmount());
+        assertEquals(2, debts.get(1).getTransportCount());
+        assertAmount("300.00", debts.get(1).getAmount());
+    }
+
+    private Transport save(Transport transport, String price) {
+        return save(transport, client, price);
+    }
+
+    private Transport save(Transport transport, Client owner, String price) {
         transport.setPrice(new BigDecimal(price));
         TransportService.createTransport(transport,
-                company.getId(), client.getId(), driver.getId(), truck.getId());
+                company.getId(), owner.getId(), driver.getId(), truck.getId());
+        return transport;
+    }
+
+    private static Client saveClient(String email) {
+        Client other = TestData.newClient();
+        other.setEmail(email);
+        ClientService.createClient(other);
+        return other;
     }
 
     private static Transport arrivingOn(LocalDate arrival) {

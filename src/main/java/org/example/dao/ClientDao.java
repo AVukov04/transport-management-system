@@ -1,6 +1,7 @@
 package org.example.dao;
 
 import org.example.configuration.SessionFactoryUtil;
+import org.example.dto.ClientDebtDto;
 import org.example.entity.Client;
 import org.hibernate.Session;
 
@@ -48,6 +49,20 @@ public class ClientDao {
                             "SELECT COUNT(t) FROM Transport t WHERE t.client.id = :id", Long.class)
                     .setParameter("id", id).getSingleResult();
             return count > 0;
+        }
+    }
+
+    // only clients that owe something, the biggest debt first
+    public static List<ClientDebtDto> getClientsWithDebt() {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                            "SELECT new org.example.dto.ClientDebtDto(c.id, c.firstName, c.lastName, COUNT(t), SUM(t.price)) " +
+                                    "FROM Transport t JOIN t.client c " +
+                                    "WHERE t.paid = false " +
+                                    "GROUP BY c.id, c.firstName, c.lastName " +
+                                    "ORDER BY SUM(t.price) DESC, c.id",
+                            ClientDebtDto.class)
+                    .getResultList();
         }
     }
 }

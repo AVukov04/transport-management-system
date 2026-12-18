@@ -77,6 +77,15 @@ public class TransportDao {
         }
     }
 
+    public static BigDecimal unpaidAmount() {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            BigDecimal sum = session.createQuery(
+                            "SELECT SUM(t.price) FROM Transport t WHERE t.paid = false", BigDecimal.class)
+                    .getSingleResult();
+            return sum == null ? BigDecimal.ZERO : sum;
+        }
+    }
+
     // a new transport may start on the day the previous one ends
     public static boolean isDriverBusy(long driverId, LocalDate from, LocalDate to, long excludedId) {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {

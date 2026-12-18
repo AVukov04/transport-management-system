@@ -1,5 +1,6 @@
 package org.example.menu;
 
+import org.example.dto.ClientDebtDto;
 import org.example.dto.DriverStatsDto;
 import org.example.service.ReportService;
 
@@ -20,7 +21,8 @@ public class ReportMenu {
                 1. Total number and total sum of the transports
                 2. Drivers: number of transports and revenue of each
                 3. Revenue for a period
-                4. Revenue of each company for a period""");
+                4. Revenue of each company for a period
+                5. Unpaid amount: total and by client""");
         switch (readString("Choice")) {
             case "1" -> {
                 System.out.println("Total transports: " + ReportService.getTotalTransports());
@@ -35,8 +37,17 @@ public class ReportMenu {
             }
             case "4" -> printAll(ReportService.getCompaniesRevenueBetween(readDate("From"), readDate("To")),
                     CompanyMenu::formatRevenue);
+            case "5" -> {
+                System.out.println("Unpaid in total: " + money(ReportService.getUnpaidAmount()));
+                printAll(ReportService.getClientsWithDebt(), ReportMenu::formatDebt);
+            }
             default -> System.out.println("Invalid choice!");
         }
+    }
+
+    private static String formatDebt(ClientDebtDto client) {
+        return "#" + client.getId() + " " + client.getFirstName() + " " + client.getLastName()
+                + " | unpaid transports: " + client.getTransportCount() + " | amount: " + money(client.getAmount());
     }
 
     private static String formatDriver(DriverStatsDto driver) {

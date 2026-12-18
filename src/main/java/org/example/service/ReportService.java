@@ -1,8 +1,10 @@
 package org.example.service;
 
+import org.example.dao.ClientDao;
 import org.example.dao.CompanyDao;
 import org.example.dao.EmployeeDao;
 import org.example.dao.TransportDao;
+import org.example.dto.ClientDebtDto;
 import org.example.dto.CompanyRevenueDto;
 import org.example.dto.DriverStatsDto;
 
@@ -30,6 +32,15 @@ public class ReportService {
 
     public static List<CompanyRevenueDto> getCompaniesRevenueBetween(LocalDate from, LocalDate to) {
         return CompanyDao.getCompaniesRevenueBetween(from, periodEnd(from, to));
+    }
+
+    // also upcoming transports, the same ones as the list of unpaid transports
+    public static BigDecimal getUnpaidAmount() {
+        return TransportDao.unpaidAmount();
+    }
+
+    public static List<ClientDebtDto> getClientsWithDebt() {
+        return ClientDao.getClientsWithDebt();
     }
 
     // transports that have not arrived yet are not revenue
