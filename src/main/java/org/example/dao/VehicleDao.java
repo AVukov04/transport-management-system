@@ -2,6 +2,7 @@ package org.example.dao;
 
 import org.example.configuration.SessionFactoryUtil;
 import org.example.entity.Vehicle;
+import org.hibernate.LockMode;
 import org.hibernate.Session;
 
 import java.util.List;
@@ -25,13 +26,24 @@ public class VehicleDao {
         }
     }
 
-    public static void updateVehicle(long id, Vehicle vehicle) {
-        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
-            Vehicle existing = session.find(Vehicle.class, id);
-            existing.setRegistrationNumber(vehicle.getRegistrationNumber());
-            existing.setVehicleType(vehicle.getVehicleType());
-            existing.setCapacity(vehicle.getCapacity());
-        });
+    public static Vehicle getVehicle(Session session, long id) {
+        return session.find(Vehicle.class, id);
+    }
+
+    // other transactions that lock the same row wait until this one ends
+    // only the id is selected, so nothing else is locked or read too early
+    public static void lockVehicle(Session session, long id) {
+        session.createQuery("SELECT v.id FROM Vehicle v WHERE v.id = :id", Long.class)
+                .setParameter("id", id)
+                .setHibernateLockMode(LockMode.PESSIMISTIC_WRITE)
+                .getSingleResultOrNull();
+    }
+
+    public static void updateVehicle(Session session, long id, Vehicle vehicle) {
+        Vehicle existing = session.find(Vehicle.class, id);
+        existing.setRegistrationNumber(vehicle.getRegistrationNumber());
+        existing.setVehicleType(vehicle.getVehicleType());
+        existing.setCapacity(vehicle.getCapacity());
     }
 
     public static void deleteVehicle(long id) {

@@ -1,12 +1,16 @@
 package org.example.service;
 
+import org.example.configuration.SessionFactoryUtil;
+import org.example.dao.EmployeeDao;
 import org.example.dao.TransportDao;
+import org.example.dao.VehicleDao;
 import org.example.entity.Client;
 import org.example.entity.Company;
 import org.example.entity.Employee;
 import org.example.entity.Transport;
 import org.example.entity.Vehicle;
 import org.example.validator.TransportValidator;
+import org.hibernate.Session;
 
 import java.util.List;
 
@@ -16,10 +20,13 @@ public class TransportService {
 
     public static void createTransport(Transport transport, long companyId, long clientId,
                                        long driverId, long vehicleId) {
-        assignRelations(transport, companyId, clientId, driverId, vehicleId);
-        TransportValidator.validate(transport);
-        validateAvailability(transport, NEW_TRANSPORT);
-        TransportDao.createTransport(transport);
+        assignCompanyAndClient(transport, companyId, clientId);
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
+            lockDriverAndVehicle(session, transport, driverId, vehicleId);
+            TransportValidator.validate(transport);
+            validateAvailability(session, transport, NEW_TRANSPORT);
+            TransportDao.createTransport(session, transport);
+        });
     }
 
     public static List<Transport> getTransports() {
@@ -38,10 +45,13 @@ public class TransportService {
                                        long driverId, long vehicleId) {
         Transport existing = getTransport(id);
         transport.setPaid(existing.isPaid());
-        assignRelations(transport, companyId, clientId, driverId, vehicleId);
-        TransportValidator.validate(transport);
-        validateAvailability(transport, id);
-        TransportDao.updateTransport(id, transport);
+        assignCompanyAndClient(transport, companyId, clientId);
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
+            lockDriverAndVehicle(session, transport, driverId, vehicleId);
+            TransportValidator.validate(transport);
+            validateAvailability(session, transport, id);
+            TransportDao.updateTransport(session, id, transport);
+        });
     }
 
     public static void deleteTransport(long id) {
@@ -66,24 +76,31 @@ public class TransportService {
         return TransportDao.getTransportsByDestination(destination);
     }
 
-    private static void assignRelations(Transport transport, long companyId, long clientId,
-                                        long driverId, long vehicleId) {
+    private static void assignCompanyAndClient(Transport transport, long companyId, long clientId) {
         Company company = CompanyService.getCompany(companyId);
         Client client = ClientService.getClient(clientId);
-        Employee driver = EmployeeService.getEmployee(driverId);
-        Vehicle vehicle = VehicleService.getVehicle(vehicleId);
         transport.setCompany(company);
         transport.setClient(client);
+    }
+
+    // until the end of the transaction nobody else can give them a transport or change them
+    // always the driver first, so two transactions never wait for each other
+    private static void lockDriverAndVehicle(Session session, Transport transport, long driverId, long vehicleId) {
+        EmployeeDao.lockEmployee(session, driverId);
+        VehicleDao.lockVehicle(session, vehicleId);
+        // read only after both locks, to see what the previous transaction saved
+        Employee driver = EmployeeService.getEmployee(session, driverId);
+        Vehicle vehicle = VehicleService.getVehicle(session, vehicleId);
         transport.setDriver(driver);
         transport.setVehicle(vehicle);
     }
 
-    private static void validateAvailability(Transport transport, long excludedId) {
-        if (TransportDao.isDriverBusy(transport.getDriver().getId(),
+    private static void validateAvailability(Session session, Transport transport, long excludedId) {
+        if (TransportDao.isDriverBusy(session, transport.getDriver().getId(),
                 transport.getDepartureDate(), transport.getArrivalDate(), excludedId)) {
             throw new IllegalArgumentException("The driver has another transport in this period!");
         }
-        if (TransportDao.isVehicleBusy(transport.getVehicle().getId(),
+        if (TransportDao.isVehicleBusy(session, transport.getVehicle().getId(),
                 transport.getDepartureDate(), transport.getArrivalDate(), excludedId)) {
             throw new IllegalArgumentException("The vehicle has another transport in this period!");
         }

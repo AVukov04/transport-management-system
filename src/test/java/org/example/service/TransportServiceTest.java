@@ -340,8 +340,10 @@ class TransportServiceTest extends DatabaseTest {
         assertOneQuery(TransportService::getUnpaidTransports);
         assertOneQuery(() -> TransportService.getTransportsSortedByDestination(true));
         assertOneQuery(() -> TransportService.getTransportsByDestination("Varna"));
-        assertOneQuery(() -> TransportDao.getUpcomingTransportsOfDriver(qualified.getId(), day(1)));
-        assertOneQuery(() -> TransportDao.getUpcomingTransportsOfVehicle(tanker.getId(), day(1)));
+        assertOneQuery(() -> SessionFactoryUtil.getSessionFactory().fromSession(
+                session -> TransportDao.getUpcomingTransportsOfDriver(session, qualified.getId(), day(1))));
+        assertOneQuery(() -> SessionFactoryUtil.getSessionFactory().fromSession(
+                session -> TransportDao.getUpcomingTransportsOfVehicle(session, tanker.getId(), day(1))));
     }
 
     private static void assertOneQuery(Supplier<List<Transport>> query) {

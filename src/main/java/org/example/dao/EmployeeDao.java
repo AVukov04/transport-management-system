@@ -5,6 +5,7 @@ import org.example.dto.DriverStatsDto;
 import org.example.entity.Employee;
 import org.example.enums.Qualification;
 import org.example.enums.Role;
+import org.hibernate.LockMode;
 import org.hibernate.Session;
 
 import java.math.BigDecimal;
@@ -31,17 +32,28 @@ public class EmployeeDao {
         }
     }
 
-    public static void updateEmployee(long id, Employee employee) {
-        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
-            Employee existing = session.find(Employee.class, id);
-            existing.setFirstName(employee.getFirstName());
-            existing.setLastName(employee.getLastName());
-            existing.setPhoneNumber(employee.getPhoneNumber());
-            existing.setEmail(employee.getEmail());
-            existing.setSalary(employee.getSalary());
-            existing.setRole(employee.getRole());
-            existing.setQualifications(new HashSet<>(employee.getQualifications()));
-        });
+    public static Employee getEmployee(Session session, long id) {
+        return session.find(Employee.class, id);
+    }
+
+    // other transactions that lock the same row wait until this one ends
+    // only the id is selected, so nothing else is locked or read too early
+    public static void lockEmployee(Session session, long id) {
+        session.createQuery("SELECT e.id FROM Employee e WHERE e.id = :id", Long.class)
+                .setParameter("id", id)
+                .setHibernateLockMode(LockMode.PESSIMISTIC_WRITE)
+                .getSingleResultOrNull();
+    }
+
+    public static void updateEmployee(Session session, long id, Employee employee) {
+        Employee existing = session.find(Employee.class, id);
+        existing.setFirstName(employee.getFirstName());
+        existing.setLastName(employee.getLastName());
+        existing.setPhoneNumber(employee.getPhoneNumber());
+        existing.setEmail(employee.getEmail());
+        existing.setSalary(employee.getSalary());
+        existing.setRole(employee.getRole());
+        existing.setQualifications(new HashSet<>(employee.getQualifications()));
     }
 
     public static void deleteEmployee(long id) {

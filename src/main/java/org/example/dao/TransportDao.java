@@ -19,8 +19,8 @@ public class TransportDao {
             "JOIN FETCH t.company JOIN FETCH t.client JOIN FETCH t.vehicle " +
             "JOIN FETCH t.driver d LEFT JOIN FETCH d.qualifications ";
 
-    public static void createTransport(Transport transport) {
-        SessionFactoryUtil.getSessionFactory().inTransaction(session -> session.persist(transport));
+    public static void createTransport(Session session, Transport transport) {
+        session.persist(transport);
     }
 
     public static List<Transport> getTransports() {
@@ -36,24 +36,22 @@ public class TransportDao {
         }
     }
 
-    public static void updateTransport(long id, Transport transport) {
-        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
-            Transport existing = session.find(Transport.class, id);
-            existing.setDepartureLocation(transport.getDepartureLocation());
-            existing.setDestination(transport.getDestination());
-            existing.setDepartureDate(transport.getDepartureDate());
-            existing.setArrivalDate(transport.getArrivalDate());
-            existing.setPrice(transport.getPrice());
-            existing.setTransportType(transport.getTransportType());
-            existing.setCargoWeight(transport.getCargoWeight());
-            existing.setPassengerCount(transport.getPassengerCount());
-            existing.setCargoDescription(transport.getCargoDescription());
-            existing.setPaid(transport.isPaid());
-            existing.setCompany(session.getReference(transport.getCompany()));
-            existing.setClient(session.getReference(transport.getClient()));
-            existing.setDriver(session.getReference(transport.getDriver()));
-            existing.setVehicle(session.getReference(transport.getVehicle()));
-        });
+    public static void updateTransport(Session session, long id, Transport transport) {
+        Transport existing = session.find(Transport.class, id);
+        existing.setDepartureLocation(transport.getDepartureLocation());
+        existing.setDestination(transport.getDestination());
+        existing.setDepartureDate(transport.getDepartureDate());
+        existing.setArrivalDate(transport.getArrivalDate());
+        existing.setPrice(transport.getPrice());
+        existing.setTransportType(transport.getTransportType());
+        existing.setCargoWeight(transport.getCargoWeight());
+        existing.setPassengerCount(transport.getPassengerCount());
+        existing.setCargoDescription(transport.getCargoDescription());
+        existing.setPaid(transport.isPaid());
+        existing.setCompany(session.getReference(transport.getCompany()));
+        existing.setClient(session.getReference(transport.getClient()));
+        existing.setDriver(session.getReference(transport.getDriver()));
+        existing.setVehicle(session.getReference(transport.getVehicle()));
     }
 
     public static void deleteTransport(long id) {
@@ -87,54 +85,46 @@ public class TransportDao {
     }
 
     // two transports on the same day overlap: a driver or a vehicle does one transport a day
-    public static boolean isDriverBusy(long driverId, LocalDate from, LocalDate to, long excludedId) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Long count = session.createQuery(
-                            "SELECT COUNT(t) FROM Transport t WHERE t.driver.id = :driverId AND t.id <> :excludedId " +
-                                    "AND t.departureDate <= :to AND t.arrivalDate >= :from", Long.class)
-                    .setParameter("driverId", driverId)
-                    .setParameter("excludedId", excludedId)
-                    .setParameter("from", from)
-                    .setParameter("to", to)
-                    .getSingleResult();
-            return count > 0;
-        }
+    public static boolean isDriverBusy(Session session, long driverId, LocalDate from, LocalDate to, long excludedId) {
+        Long count = session.createQuery(
+                        "SELECT COUNT(t) FROM Transport t WHERE t.driver.id = :driverId AND t.id <> :excludedId " +
+                                "AND t.departureDate <= :to AND t.arrivalDate >= :from", Long.class)
+                .setParameter("driverId", driverId)
+                .setParameter("excludedId", excludedId)
+                .setParameter("from", from)
+                .setParameter("to", to)
+                .getSingleResult();
+        return count > 0;
     }
 
-    public static boolean isVehicleBusy(long vehicleId, LocalDate from, LocalDate to, long excludedId) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            Long count = session.createQuery(
-                            "SELECT COUNT(t) FROM Transport t WHERE t.vehicle.id = :vehicleId AND t.id <> :excludedId " +
-                                    "AND t.departureDate <= :to AND t.arrivalDate >= :from", Long.class)
-                    .setParameter("vehicleId", vehicleId)
-                    .setParameter("excludedId", excludedId)
-                    .setParameter("from", from)
-                    .setParameter("to", to)
-                    .getSingleResult();
-            return count > 0;
-        }
+    public static boolean isVehicleBusy(Session session, long vehicleId, LocalDate from, LocalDate to, long excludedId) {
+        Long count = session.createQuery(
+                        "SELECT COUNT(t) FROM Transport t WHERE t.vehicle.id = :vehicleId AND t.id <> :excludedId " +
+                                "AND t.departureDate <= :to AND t.arrivalDate >= :from", Long.class)
+                .setParameter("vehicleId", vehicleId)
+                .setParameter("excludedId", excludedId)
+                .setParameter("from", from)
+                .setParameter("to", to)
+                .getSingleResult();
+        return count > 0;
     }
 
-    public static List<Transport> getUpcomingTransportsOfDriver(long driverId, LocalDate today) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            return session.createQuery(
-                            SELECT_WITH_RELATIONS + "WHERE d.id = :driverId AND t.arrivalDate >= :today",
-                            Transport.class)
-                    .setParameter("driverId", driverId)
-                    .setParameter("today", today)
-                    .getResultList();
-        }
+    public static List<Transport> getUpcomingTransportsOfDriver(Session session, long driverId, LocalDate today) {
+        return session.createQuery(
+                        SELECT_WITH_RELATIONS + "WHERE d.id = :driverId AND t.arrivalDate >= :today",
+                        Transport.class)
+                .setParameter("driverId", driverId)
+                .setParameter("today", today)
+                .getResultList();
     }
 
-    public static List<Transport> getUpcomingTransportsOfVehicle(long vehicleId, LocalDate today) {
-        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
-            return session.createQuery(
-                            SELECT_WITH_RELATIONS + "WHERE t.vehicle.id = :vehicleId AND t.arrivalDate >= :today",
-                            Transport.class)
-                    .setParameter("vehicleId", vehicleId)
-                    .setParameter("today", today)
-                    .getResultList();
-        }
+    public static List<Transport> getUpcomingTransportsOfVehicle(Session session, long vehicleId, LocalDate today) {
+        return session.createQuery(
+                        SELECT_WITH_RELATIONS + "WHERE t.vehicle.id = :vehicleId AND t.arrivalDate >= :today",
+                        Transport.class)
+                .setParameter("vehicleId", vehicleId)
+                .setParameter("today", today)
+                .getResultList();
     }
 
     public static List<Transport> getTransportsSortedByDestination(boolean ascending) {

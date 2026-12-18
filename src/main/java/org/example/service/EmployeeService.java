@@ -1,5 +1,6 @@
 package org.example.service;
 
+import org.example.configuration.SessionFactoryUtil;
 import org.example.dao.EmployeeDao;
 import org.example.dao.TransportDao;
 import org.example.entity.Company;
@@ -9,6 +10,7 @@ import org.example.enums.Qualification;
 import org.example.enums.Role;
 import org.example.validator.TransportValidator;
 import org.example.validator.ValidationUtil;
+import org.hibernate.Session;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,7 +30,14 @@ public class EmployeeService {
     }
 
     public static Employee getEmployee(long id) {
-        Employee employee = EmployeeDao.getEmployee(id);
+        return checkFound(EmployeeDao.getEmployee(id), id);
+    }
+
+    static Employee getEmployee(Session session, long id) {
+        return checkFound(EmployeeDao.getEmployee(session, id), id);
+    }
+
+    private static Employee checkFound(Employee employee, long id) {
         if (employee == null) {
             throw new IllegalArgumentException("Employee with id " + id + " does not exist!");
         }
@@ -36,11 +45,15 @@ public class EmployeeService {
     }
 
     public static void updateEmployee(long id, Employee employee) {
-        Employee existing = getEmployee(id);
-        employee.setCompany(existing.getCompany());
-        validateEmployee(employee);
-        checkUpcomingTransports(id, employee);
-        EmployeeDao.updateEmployee(id, employee);
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
+            // no new transport can be given to the driver between the check and the update
+            EmployeeDao.lockEmployee(session, id);
+            Employee existing = getEmployee(session, id);
+            employee.setCompany(existing.getCompany());
+            validateEmployee(employee);
+            checkUpcomingTransports(session, id, employee);
+            EmployeeDao.updateEmployee(session, id, employee);
+        });
     }
 
     public static void deleteEmployee(long id) {
@@ -51,8 +64,8 @@ public class EmployeeService {
         EmployeeDao.deleteEmployee(id);
     }
 
-    private static void checkUpcomingTransports(long id, Employee employee) {
-        List<Transport> upcoming = TransportDao.getUpcomingTransportsOfDriver(id, LocalDate.now());
+    private static void checkUpcomingTransports(Session session, long id, Employee employee) {
+        List<Transport> upcoming = TransportDao.getUpcomingTransportsOfDriver(session, id, LocalDate.now());
         if (employee.getRole() != Role.DRIVER && !upcoming.isEmpty()) {
             throw new IllegalArgumentException("The employee is a driver of upcoming transports, the role cannot be changed!");
         }

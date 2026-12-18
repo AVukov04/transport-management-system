@@ -1,5 +1,6 @@
 package org.example.service;
 
+import org.example.configuration.SessionFactoryUtil;
 import org.example.dao.TransportDao;
 import org.example.dao.VehicleDao;
 import org.example.entity.Company;
@@ -7,6 +8,7 @@ import org.example.entity.Transport;
 import org.example.entity.Vehicle;
 import org.example.validator.TransportValidator;
 import org.example.validator.ValidationUtil;
+import org.hibernate.Session;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -28,7 +30,14 @@ public class VehicleService {
     }
 
     public static Vehicle getVehicle(long id) {
-        Vehicle vehicle = VehicleDao.getVehicle(id);
+        return checkFound(VehicleDao.getVehicle(id), id);
+    }
+
+    static Vehicle getVehicle(Session session, long id) {
+        return checkFound(VehicleDao.getVehicle(session, id), id);
+    }
+
+    private static Vehicle checkFound(Vehicle vehicle, long id) {
         if (vehicle == null) {
             throw new IllegalArgumentException("Vehicle with id " + id + " does not exist!");
         }
@@ -36,19 +45,23 @@ public class VehicleService {
     }
 
     public static void updateVehicle(long id, Vehicle vehicle) {
-        Vehicle existing = getVehicle(id);
-        vehicle.setCompany(existing.getCompany());
+        getVehicle(id);
         ValidationUtil.validate(vehicle);
         Vehicle sameNumber = VehicleDao.findByRegistrationNumber(vehicle.getRegistrationNumber());
-        if (sameNumber != null && !sameNumber.getId().equals(existing.getId())) {
+        if (sameNumber != null && sameNumber.getId() != id) {
             throw new IllegalArgumentException("A vehicle with this registration number already exists!");
         }
-        boolean typeChanged = vehicle.getVehicleType() != existing.getVehicleType();
-        boolean capacityReduced = vehicle.getCapacity() < existing.getCapacity();
-        if (typeChanged || capacityReduced) {
-            checkUpcomingTransports(id, vehicle);
-        }
-        VehicleDao.updateVehicle(id, vehicle);
+        SessionFactoryUtil.getSessionFactory().inTransaction(session -> {
+            // the vehicle cannot be given a new transport between the check and the update
+            VehicleDao.lockVehicle(session, id);
+            Vehicle existing = getVehicle(session, id);
+            boolean typeChanged = vehicle.getVehicleType() != existing.getVehicleType();
+            boolean capacityReduced = vehicle.getCapacity() < existing.getCapacity();
+            VehicleDao.updateVehicle(session, id, vehicle);
+            if (typeChanged || capacityReduced) {
+                checkUpcomingTransports(session, id);
+            }
+        });
     }
 
     public static void deleteVehicle(long id) {
@@ -59,10 +72,9 @@ public class VehicleService {
         VehicleDao.deleteVehicle(id);
     }
 
-    // the upcoming transports were checked with the old type and capacity
-    private static void checkUpcomingTransports(long id, Vehicle changed) {
-        for (Transport transport : TransportDao.getUpcomingTransportsOfVehicle(id, LocalDate.now())) {
-            transport.setVehicle(changed);
+    // the transports already see the new type and capacity; a failed check rolls the change back
+    private static void checkUpcomingTransports(Session session, long id) {
+        for (Transport transport : TransportDao.getUpcomingTransportsOfVehicle(session, id, LocalDate.now())) {
             try {
                 TransportValidator.validate(transport);
             } catch (IllegalArgumentException e) {
