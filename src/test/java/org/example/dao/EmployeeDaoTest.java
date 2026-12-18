@@ -29,6 +29,6 @@ class EmployeeDaoTest extends DatabaseTest {
 
     private static long countPersons() {
         return SessionFactoryUtil.getSessionFactory().fromSession(session ->
-                session.createNativeQuery("SELECT COUNT(*) FROM person", Long.class).getSingleResult());
+                session.createNativeQuery("SELECT COUNT(*) FROM Person", Long.class).getSingleResult());
     }
 }

@@ -46,8 +46,15 @@ run {
 
 test {
     useJUnitPlatform()
-    // the tests always use their own H2 database, not the one set for the application
+    // the tests use their own H2 database, not the one set for the application
     environment.keySet().removeAll(['TMS_DB_URL', 'TMS_DB_USER', 'TMS_DB_PASSWORD'])
+    // with TMS_TEST_DB_URL they use a MySQL database named tms_test instead, and delete everything in it
+    if (System.getenv('TMS_TEST_DB_URL')) {
+        systemProperty 'hibernate.connection.driver_class', 'com.mysql.cj.jdbc.Driver'
+        systemProperty 'hibernate.connection.url', System.getenv('TMS_TEST_DB_URL')
+        systemProperty 'hibernate.connection.username', System.getenv('TMS_TEST_DB_USER') ?: ''
+        systemProperty 'hibernate.connection.password', System.getenv('TMS_TEST_DB_PASSWORD') ?: ''
+    }
 }
 
 // without a local hibernate.properties the tests use the H2 template
