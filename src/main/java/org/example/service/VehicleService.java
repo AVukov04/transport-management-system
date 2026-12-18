@@ -1,10 +1,14 @@
 package org.example.service;
 
+import org.example.dao.TransportDao;
 import org.example.dao.VehicleDao;
 import org.example.entity.Company;
+import org.example.entity.Transport;
 import org.example.entity.Vehicle;
+import org.example.validator.TransportValidator;
 import org.example.validator.ValidationUtil;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public class VehicleService {
@@ -39,12 +43,10 @@ public class VehicleService {
         if (sameNumber != null && !sameNumber.getId().equals(existing.getId())) {
             throw new IllegalArgumentException("A vehicle with this registration number already exists!");
         }
-        // the existing transports were checked with the old values
         boolean typeChanged = vehicle.getVehicleType() != existing.getVehicleType();
         boolean capacityReduced = vehicle.getCapacity() < existing.getCapacity();
-        if ((typeChanged || capacityReduced) && VehicleDao.hasTransports(id)) {
-            throw new IllegalArgumentException(
-                    "The vehicle is used in transports, its type cannot be changed and its capacity cannot be reduced!");
+        if (typeChanged || capacityReduced) {
+            checkUpcomingTransports(id, vehicle);
         }
         VehicleDao.updateVehicle(id, vehicle);
     }
@@ -55,5 +57,18 @@ public class VehicleService {
             throw new IllegalArgumentException("The vehicle is used in transports. Delete them first!");
         }
         VehicleDao.deleteVehicle(id);
+    }
+
+    // the upcoming transports were checked with the old type and capacity
+    private static void checkUpcomingTransports(long id, Vehicle changed) {
+        for (Transport transport : TransportDao.getUpcomingTransportsOfVehicle(id, LocalDate.now())) {
+            transport.setVehicle(changed);
+            try {
+                TransportValidator.validate(transport);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("The vehicle is needed for upcoming transport #"
+                        + transport.getId() + ": " + e.getMessage(), e);
+            }
+        }
     }
 }

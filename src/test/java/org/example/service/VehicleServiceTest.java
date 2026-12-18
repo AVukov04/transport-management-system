@@ -4,7 +4,9 @@ import org.example.DatabaseTest;
 import org.example.TestData;
 import org.example.entity.Company;
 import org.example.entity.Employee;
+import org.example.entity.Transport;
 import org.example.entity.Vehicle;
+import org.example.enums.Qualification;
 import org.example.enums.Role;
 import org.example.enums.VehicleType;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,8 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class VehicleServiceTest extends DatabaseTest {
 
     private static final String DUPLICATE_NUMBER = "A vehicle with this registration number already exists!";
-    private static final String USED_IN_TRANSPORTS =
-            "The vehicle is used in transports, its type cannot be changed and its capacity cannot be reduced!";
 
     private Company company;
     private Vehicle truck;
@@ -54,28 +54,49 @@ class VehicleServiceTest extends DatabaseTest {
     }
 
     @Test
-    void usedVehicleKeepsItsType() {
-        saveTransportWithTruck();
+    void capacityHasToBeEnoughForUpcomingTransports() {
+        Transport transport = saveTransportWithTruck(LocalDate.now(), 10_000);
 
-        assertRejected(USED_IN_TRANSPORTS, () -> VehicleService.updateVehicle(
-                truck.getId(), TestData.newVehicle("CA1234AB", VehicleType.TANKER, 20)));
+        assertRejected(neededFor(transport, "The cargo is heavier than the capacity of the vehicle (9 tons)!"),
+                () -> changeTruck(VehicleType.TRUCK, 9));
+        assertEquals(20, VehicleService.getVehicle(truck.getId()).getCapacity());
+
+        changeTruck(VehicleType.TRUCK, 10);
+        assertEquals(10, VehicleService.getVehicle(truck.getId()).getCapacity());
     }
 
     @Test
-    void capacityOfUsedVehicleCanOnlyGrow() {
-        saveTransportWithTruck();
+    void typeHasToBeSuitableForUpcomingTransports() {
+        Transport transport = saveTransportWithTruck(LocalDate.now().plusDays(1), 1000);
 
-        assertRejected(USED_IN_TRANSPORTS, () -> VehicleService.updateVehicle(
-                truck.getId(), TestData.newVehicle("CA1234AB", VehicleType.TRUCK, 19)));
+        assertRejected(neededFor(transport, "A bus cannot be used for cargo transports!"),
+                () -> changeTruck(VehicleType.BUS, 50));
+        assertRejected(neededFor(transport, "The driver has no qualification for hazardous cargo!"),
+                () -> changeTruck(VehicleType.TANKER, 20));
+    }
 
-        VehicleService.updateVehicle(truck.getId(), TestData.newVehicle("CA1234AB", VehicleType.TRUCK, 25));
-        assertEquals(25, VehicleService.getVehicle(truck.getId()).getCapacity());
+    @Test
+    void truckOfQualifiedDriverCanBecomeTanker() {
+        saveTransportWithTruck(LocalDate.now().plusDays(1), 1000, Qualification.HAZARDOUS_CARGO);
+
+        changeTruck(VehicleType.TANKER, 20);
+
+        assertEquals(VehicleType.TANKER, VehicleService.getVehicle(truck.getId()).getVehicleType());
+    }
+
+    @Test
+    void finishedTransportsDoNotLimitTheVehicle() {
+        saveTransportWithTruck(LocalDate.now().minusDays(1), 10_000);
+
+        changeTruck(VehicleType.BUS, 5);
+
+        assertEquals(VehicleType.BUS, VehicleService.getVehicle(truck.getId()).getVehicleType());
     }
 
     @Test
     void onlyUnusedVehicleIsDeleted() {
         Vehicle unused = TestData.saveVehicle(company, "CB5678CD", VehicleType.BUS, 50);
-        saveTransportWithTruck();
+        saveTransportWithTruck(LocalDate.now().minusDays(1), 1000);
 
         assertRejected("The vehicle is used in transports. Delete them first!",
                 () -> VehicleService.deleteVehicle(truck.getId()));
@@ -84,10 +105,19 @@ class VehicleServiceTest extends DatabaseTest {
         assertTrue(VehicleService.getVehicles().stream().noneMatch(v -> v.getId().equals(unused.getId())));
     }
 
-    private void saveTransportWithTruck() {
-        Employee driver = TestData.saveEmployee(company, Role.DRIVER);
-        LocalDate day = LocalDate.of(2026, 3, 10);
-        TransportService.createTransport(TestData.newCargoTransport(day, day, 1000),
+    private Transport saveTransportWithTruck(LocalDate day, double weight, Qualification... qualifications) {
+        Employee driver = TestData.saveEmployee(company, Role.DRIVER, qualifications);
+        Transport transport = TestData.newCargoTransport(day, day, weight);
+        TransportService.createTransport(transport,
                 company.getId(), TestData.saveClient().getId(), driver.getId(), truck.getId());
+        return transport;
+    }
+
+    private void changeTruck(VehicleType type, int capacity) {
+        VehicleService.updateVehicle(truck.getId(), TestData.newVehicle("CA1234AB", type, capacity));
+    }
+
+    private static String neededFor(Transport transport, String reason) {
+        return "The vehicle is needed for upcoming transport #" + transport.getId() + ": " + reason;
     }
 }

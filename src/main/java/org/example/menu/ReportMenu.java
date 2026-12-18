@@ -38,7 +38,7 @@ public class ReportMenu {
             case "4" -> printAll(ReportService.getCompaniesRevenueBetween(readDate("From"), readDate("To")),
                     CompanyMenu::formatRevenue);
             case "5" -> {
-                System.out.println("Unpaid in total: " + money(ReportService.getUnpaidAmount()));
+                System.out.println("Unpaid in total (including upcoming transports): " + money(ReportService.getUnpaidAmount()));
                 printAll(ReportService.getClientsWithDebt(), ReportMenu::formatDebt);
             }
             default -> System.out.println("Invalid choice!");

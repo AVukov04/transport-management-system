@@ -96,6 +96,18 @@ class ReportServiceTest extends DatabaseTest {
     }
 
     @Test
+    void driverStatsIncludeFormerDriversWithTransports() {
+        save(arrivingOn(today.minusDays(10)), "100.00");
+        EmployeeService.updateEmployee(driver.getId(), TestData.newEmployee(Role.MANAGER));
+
+        List<DriverStatsDto> stats = ReportService.getDriverStats();
+
+        assertEquals(List.of(driver.getId()), stats.stream().map(DriverStatsDto::getId).toList());
+        assertEquals(1, stats.get(0).getTransportCount());
+        assertAmount("100.00", stats.get(0).getRevenue());
+    }
+
+    @Test
     void companiesRevenueForPeriodIncludesCompaniesWithoutTransports() {
         Company other = TestData.saveCompany("other@example.com");
         other.setName("Other Trans");

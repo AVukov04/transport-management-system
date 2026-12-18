@@ -61,16 +61,26 @@ class EmployeeServiceTest extends DatabaseTest {
     }
 
     @Test
-    void driverWithTransportsKeepsTheRole() {
-        Employee driver = saveDriverWithTransport();
+    void driverWithUpcomingTransportKeepsTheRole() {
+        Employee driver = saveDriverWithTransport(LocalDate.now());
 
-        assertRejected("The employee is a driver of existing transports, the role cannot be changed!",
+        assertRejected("The employee is a driver of upcoming transports, the role cannot be changed!",
                 () -> EmployeeService.updateEmployee(driver.getId(), TestData.newEmployee(Role.MANAGER)));
+        assertEquals(Role.DRIVER, EmployeeService.getEmployee(driver.getId()).getRole());
+    }
+
+    @Test
+    void driverWithOnlyFinishedTransportsCanChangeTheRole() {
+        Employee driver = saveDriverWithTransport(LocalDate.now().minusDays(1));
+
+        EmployeeService.updateEmployee(driver.getId(), TestData.newEmployee(Role.MANAGER));
+
+        assertEquals(Role.MANAGER, EmployeeService.getEmployee(driver.getId()).getRole());
     }
 
     @Test
     void driverWithTransportsIsNotDeleted() {
-        Employee driver = saveDriverWithTransport();
+        Employee driver = saveDriverWithTransport(LocalDate.now().minusDays(1));
 
         assertRejected("The employee is a driver of existing transports. Delete them first!",
                 () -> EmployeeService.deleteEmployee(driver.getId()));
@@ -199,10 +209,9 @@ class EmployeeServiceTest extends DatabaseTest {
                 () -> EmployeeService.getEmployeesBySalaryBetween(new BigDecimal("3000"), new BigDecimal("1000")));
     }
 
-    private Employee saveDriverWithTransport() {
+    private Employee saveDriverWithTransport(LocalDate day) {
         Employee driver = TestData.saveEmployee(company, Role.DRIVER);
         Vehicle truck = TestData.saveVehicle(company, "CA1234AB", VehicleType.TRUCK, 20);
-        LocalDate day = LocalDate.of(2026, 3, 10);
         TransportService.createTransport(TestData.newCargoTransport(day, day, 1000),
                 company.getId(), TestData.saveClient().getId(), driver.getId(), truck.getId());
         return driver;

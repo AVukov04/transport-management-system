@@ -341,6 +341,7 @@ class TransportServiceTest extends DatabaseTest {
         assertOneQuery(() -> TransportService.getTransportsSortedByDestination(true));
         assertOneQuery(() -> TransportService.getTransportsByDestination("Varna"));
         assertOneQuery(() -> TransportDao.getUpcomingTransportsOfDriver(qualified.getId(), day(1)));
+        assertOneQuery(() -> TransportDao.getUpcomingTransportsOfVehicle(tanker.getId(), day(1)));
     }
 
     private static void assertOneQuery(Supplier<List<Transport>> query) {

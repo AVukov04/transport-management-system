@@ -126,6 +126,17 @@ public class TransportDao {
         }
     }
 
+    public static List<Transport> getUpcomingTransportsOfVehicle(long vehicleId, LocalDate today) {
+        try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
+            return session.createQuery(
+                            SELECT_WITH_RELATIONS + "WHERE t.vehicle.id = :vehicleId AND t.arrivalDate >= :today",
+                            Transport.class)
+                    .setParameter("vehicleId", vehicleId)
+                    .setParameter("today", today)
+                    .getResultList();
+        }
+    }
+
     public static List<Transport> getTransportsSortedByDestination(boolean ascending) {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
             CriteriaBuilder cb = session.getCriteriaBuilder();

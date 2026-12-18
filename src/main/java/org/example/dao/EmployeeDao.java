@@ -110,12 +110,13 @@ public class EmployeeDao {
         }
     }
 
+    // also former drivers with completed transports, so the sum is the same as the total revenue
     public static List<DriverStatsDto> getDriverStats(LocalDate today) {
         try (Session session = SessionFactoryUtil.getSessionFactory().openSession()) {
             return session.createQuery(
                             "SELECT new org.example.dto.DriverStatsDto(e.id, e.firstName, e.lastName, COUNT(t), SUM(t.price)) " +
                                     "FROM Employee e LEFT JOIN e.transports t ON t.arrivalDate <= :today " +
-                                    "WHERE e.role = :role " +
+                                    "WHERE e.role = :role OR t IS NOT NULL " +
                                     "GROUP BY e.id, e.firstName, e.lastName " +
                                     "ORDER BY COALESCE(SUM(t.price), 0) DESC, e.id",
                             DriverStatsDto.class)

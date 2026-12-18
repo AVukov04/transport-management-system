@@ -39,10 +39,6 @@ public class EmployeeService {
         Employee existing = getEmployee(id);
         employee.setCompany(existing.getCompany());
         validateEmployee(employee);
-        if (existing.getRole() == Role.DRIVER && employee.getRole() != Role.DRIVER
-                && EmployeeDao.hasTransports(id)) {
-            throw new IllegalArgumentException("The employee is a driver of existing transports, the role cannot be changed!");
-        }
         checkUpcomingTransports(id, employee);
         EmployeeDao.updateEmployee(id, employee);
     }
@@ -56,7 +52,11 @@ public class EmployeeService {
     }
 
     private static void checkUpcomingTransports(long id, Employee employee) {
-        for (Transport transport : TransportDao.getUpcomingTransportsOfDriver(id, LocalDate.now())) {
+        List<Transport> upcoming = TransportDao.getUpcomingTransportsOfDriver(id, LocalDate.now());
+        if (employee.getRole() != Role.DRIVER && !upcoming.isEmpty()) {
+            throw new IllegalArgumentException("The employee is a driver of upcoming transports, the role cannot be changed!");
+        }
+        for (Transport transport : upcoming) {
             Qualification required = TransportValidator.getRequiredQualification(transport);
             if (required != null && !employee.getQualifications().contains(required)) {
                 throw new IllegalArgumentException("The qualification " + required
