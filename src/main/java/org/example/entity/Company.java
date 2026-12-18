@@ -41,6 +41,7 @@ public class Company extends BaseEntity {
     @Column(nullable = false, unique = true)
     @NotBlank(message = "Email cannot be blank!")
     @Email(message = "Email is not valid!")
+    @Size(max = 255, message = "Email has to be with up to 255 characters!")
     private String email;
 
     @OneToMany(mappedBy = "company")

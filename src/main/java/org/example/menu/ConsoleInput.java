@@ -7,6 +7,7 @@ import java.util.Scanner;
 
 public class ConsoleInput {
     private static final Scanner SCANNER = new Scanner(System.in);
+    private static final int MAX_AMOUNT_DIGITS = 15;
 
     // the input ended (Ctrl+D, or Ctrl+Z on Windows) before Exit was chosen
     public static class InputEndedException extends RuntimeException {
@@ -43,11 +44,22 @@ public class ConsoleInput {
     public static BigDecimal readBigDecimal(String prompt) {
         while (true) {
             try {
-                return new BigDecimal(readString(prompt));
+                return parseAmount(readString(prompt));
             } catch (NumberFormatException e) {
-                System.out.println("Please enter a number, e.g. 1250.50!");
+                System.out.println("Please enter a number, e.g. 1250.50, with up to " + MAX_AMOUNT_DIGITS
+                        + " digits before and 2 after the decimal point!");
             }
         }
+    }
+
+    // 1e999999999 is a valid BigDecimal, but the MySQL driver writes out all its zeros and the memory ends
+    static BigDecimal parseAmount(String text) {
+        BigDecimal amount = new BigDecimal(text).stripTrailingZeros();
+        long digitsBeforePoint = (long) amount.precision() - amount.scale();
+        if (amount.scale() > 2 || digitsBeforePoint > MAX_AMOUNT_DIGITS) {
+            throw new NumberFormatException("Too many digits");
+        }
+        return amount.setScale(2);
     }
 
     public static Double readOptionalDouble(String prompt) {

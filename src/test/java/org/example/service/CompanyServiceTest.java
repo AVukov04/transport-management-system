@@ -36,6 +36,17 @@ class CompanyServiceTest extends DatabaseTest {
     }
 
     @Test
+    void emailHasUpTo255Characters() {
+        String longest = "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + "." + "d".repeat(62);
+        TestData.saveCompany(longest);
+        Company tooLong = TestData.newCompany(longest + "d");
+
+        assertRejected("Invalid data:\n - Email has to be with up to 255 characters!",
+                () -> CompanyService.createCompany(tooLong));
+        assertEquals(1, CompanyService.getCompanies().size());
+    }
+
+    @Test
     void emailIsUnique() {
         TestData.saveCompany("office@example.com");
 

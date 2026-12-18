@@ -8,10 +8,14 @@ import org.example.enums.Role;
 import org.example.enums.TransportType;
 import org.example.enums.VehicleType;
 
+import java.time.LocalDate;
+
 public class TransportValidator {
 
     private static final int PASSENGERS_NEEDING_QUALIFICATION = 12;
     private static final int KG_IN_TON = 1000;
+    private static final int FIRST_YEAR = 2000;
+    private static final int LAST_YEAR = 2100;
 
     public static void validate(Transport transport) {
         ValidationUtil.validate(transport);
@@ -35,6 +39,8 @@ public class TransportValidator {
     }
 
     private static void validateCommonRules(Transport transport) {
+        validateYear(transport.getDepartureDate());
+        validateYear(transport.getArrivalDate());
         if (transport.getArrivalDate().isBefore(transport.getDepartureDate())) {
             throw new IllegalArgumentException("The arrival date cannot be before the departure date!");
         }
@@ -50,6 +56,13 @@ public class TransportValidator {
         }
         if (!transport.getVehicle().getCompany().getId().equals(companyId)) {
             throw new IllegalArgumentException("The vehicle belongs to another company!");
+        }
+    }
+
+    private static void validateYear(LocalDate date) {
+        if (date.getYear() < FIRST_YEAR || date.getYear() > LAST_YEAR) {
+            throw new IllegalArgumentException("The year of the transport dates has to be between "
+                    + FIRST_YEAR + " and " + LAST_YEAR + "!");
         }
     }
 

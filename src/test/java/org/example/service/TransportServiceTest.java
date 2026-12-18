@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TransportServiceTest extends DatabaseTest {
 
+    private static final String WRONG_YEAR = "The year of the transport dates has to be between 2000 and 2100!";
     private static final String DRIVER_BUSY = "The driver has another transport in this period!";
     private static final String VEHICLE_BUSY = "The vehicle has another transport in this period!";
 
@@ -47,6 +48,21 @@ class TransportServiceTest extends DatabaseTest {
     void arrivalCannotBeBeforeDeparture() {
         assertRejected("The arrival date cannot be before the departure date!",
                 () -> save(cargo(10, 9), driver, truck));
+    }
+
+    @Test
+    void yearHasToBeBetween2000And2100() {
+        LocalDate first = LocalDate.of(2000, 1, 1);
+        LocalDate last = LocalDate.of(2100, 12, 31);
+        save(TestData.newCargoTransport(first, first, 1000), driver, truck);
+        Transport saved = save(TestData.newCargoTransport(last, last, 1000), driver, truck);
+
+        assertRejected(WRONG_YEAR,
+                () -> save(TestData.newCargoTransport(first.minusDays(1), first, 1000), driver, truck));
+        assertRejected(WRONG_YEAR,
+                () -> save(TestData.newCargoTransport(last, last.plusDays(1), 1000), driver, truck));
+        assertRejected(WRONG_YEAR,
+                () -> update(saved, TestData.newCargoTransport(LocalDate.of(-5, 1, 1), last, 1000), driver, truck));
     }
 
     @Test

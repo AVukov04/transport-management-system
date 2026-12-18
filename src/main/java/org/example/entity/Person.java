@@ -39,5 +39,6 @@ public class Person extends BaseEntity {
     @Column(nullable = false)
     @NotBlank(message = "Email cannot be blank!")
     @Email(message = "Email is not valid!")
+    @Size(max = 255, message = "Email has to be with up to 255 characters!")
     private String email;
 }
