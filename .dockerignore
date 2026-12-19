@@ -1,0 +1,10 @@
+# only what the build needs
+*
+!gradle
+!gradlew
+!build.gradle
+!settings.gradle
+!src
+
+# local settings may contain a real password
+**/hibernate.properties

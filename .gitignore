@@ -53,3 +53,6 @@ src/test/resources/hibernate.properties
 
 ### Assignment ###
 условие.pdf
+
+### Files saved by the application in Docker ###
+/files/

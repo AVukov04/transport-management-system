@@ -82,3 +82,26 @@ jobs:
           name: test-report-mysql
           path: build/reports/tests/test
           if-no-files-found: ignore
+
+  docker:
+    name: Run in Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker compose build
+
+      # lists the companies, saves the transports to a file and exits
+      - name: Start the application and use the menu
+        run: |
+          printf '1\n2\n7\n1\ntransports.csv\n0\n' | docker compose run --rm -T app | tee output.txt
+          grep "No records." output.txt
+          grep "0 transports were saved" output.txt
+          test -s files/transports.csv
+
+      - name: Show the database log
+        if: failure()
+        run: docker compose logs mysql
