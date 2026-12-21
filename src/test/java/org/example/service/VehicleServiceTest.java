@@ -45,6 +45,14 @@ class VehicleServiceTest extends DatabaseTest {
     }
 
     @Test
+    void registrationNumberHasOnlyLatinLetters() {
+        // looks the same as CA1234AB, but is written in Cyrillic
+        assertRejected("Invalid data:\n - Registration number has to look like CA1234AB, with Latin letters!",
+                () -> VehicleService.createVehicle(
+                        TestData.newVehicle("СА1234АВ", VehicleType.BUS, 50), company.getId()));
+    }
+
+    @Test
     void unusedVehicleCanBeChangedFreely() {
         VehicleService.updateVehicle(truck.getId(), TestData.newVehicle("CA1234AB", VehicleType.TANKER, 5));
 

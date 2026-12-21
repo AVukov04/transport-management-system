@@ -22,7 +22,7 @@ public class Vehicle extends BaseEntity {
 
     @Column(nullable = false, unique = true)
     @NotBlank(message = "Registration number cannot be blank!")
-    @Pattern(regexp = "^[A-ZА-Я]{1,2}[0-9]{4}[A-ZА-Я]{2}$", message = "Registration number has to look like CA1234AB!")
+    @Pattern(regexp = "^[A-Z]{1,2}[0-9]{4}[A-Z]{2}$", message = "Registration number has to look like CA1234AB, with Latin letters!")
     private String registrationNumber;
 
     @Enumerated(EnumType.STRING)
